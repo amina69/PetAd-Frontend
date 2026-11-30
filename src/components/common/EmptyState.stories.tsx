@@ -3,11 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EmptyState } from "./EmptyState";
 
 const meta = {
-  title: "Primitives/EmptyState",
+  title: "Common/EmptyState",
   component: EmptyState,
   args: {
-    title: "No pets found",
-    description: "Try changing your filters to see available pets.",
+    title: "No results yet",
+    description: "Try changing your filters to see available items.",
   },
 } satisfies Meta<typeof EmptyState>;
 
