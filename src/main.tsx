@@ -1,3 +1,6 @@
+import { z } from 'zod'
+import { en } from 'zod/locales'
+import { activeLocale, localise } from './i18n'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -11,9 +14,26 @@ import './index.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from './components/common/ErrorBoundary'
 import { loadEnv } from './lib/env'
+import { FeatureFlagProvider } from './components/FeatureFlagProvider'
+import { useFlag } from './hooks/useFlag'
+import './i18n'
+import { MaintenanceRedirect } from './components/MaintenanceRedirect'
+import { NetworkStatusBanner } from './components/NetworkStatusBanner'
 import { logger } from './lib/logger'
 
 loadEnv()
+
+document.documentElement.lang = activeLocale
+if (activeLocale === 'en-XA') {
+  const englishError = en().localeError
+  z.config({
+    customError: (issue) => {
+      const result = englishError(issue)
+      const message = typeof result === 'string' ? result : result?.message
+      return message ? localise(message) : undefined
+    },
+  })
+}
 
 const STALE_SW_RELOAD_KEY = 'petad:stale-sw-reload'
 
@@ -108,20 +128,32 @@ async function bootstrap() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="system" storageKey="petad-ui-theme">
-          <ToastProvider>
-            {/* Navbar's NotificationCentreDropdown consumes this context. */}
-            <NotificationSocketProvider>
-              <BrowserRouter> {/* 2. Wrap your App */}
-                <AppErrorBoundary>
-                  <App />
-                </AppErrorBoundary>
-              </BrowserRouter>
-            </NotificationSocketProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <FeatureFlagProvider>
+          <Application />
+        </FeatureFlagProvider>
       </QueryClientProvider>
     </StrictMode>,
+  )
+}
+
+function Application() {
+  const pushNotificationsEnabled = useFlag("pushNotifications")
+
+  return (
+    <ThemeProvider defaultTheme="system" storageKey="petad-ui-theme">
+      <ToastProvider>
+        {/* Navbar's NotificationCentreDropdown consumes this context. */}
+        <NotificationSocketProvider enabled={pushNotificationsEnabled}>
+          <BrowserRouter>
+            <NetworkStatusBanner />
+            <MaintenanceRedirect />
+            <AppErrorBoundary>
+              <App />
+            </AppErrorBoundary>
+          </BrowserRouter>
+        </NotificationSocketProvider>
+      </ToastProvider>
+    </ThemeProvider>
   )
 }
 
