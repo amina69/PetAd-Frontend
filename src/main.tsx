@@ -9,6 +9,7 @@ import { queryClient } from './lib/query-client'
 import { ToastProvider } from './components/toast/ToastProvider'
 import { ThemeProvider } from './components/theme-provider'
 import { NotificationSocketProvider } from './context/NotificationSocketContext'
+import { PwaUpdatePrompt } from './components/pwa/PwaUpdatePrompt'
 import { initAnalytics } from './lib/analytics'
 import './index.css'
 import App from './App.tsx'
@@ -141,6 +142,7 @@ function Application() {
   return (
     <ThemeProvider defaultTheme="system" storageKey="petad-ui-theme">
       <ToastProvider>
+        <PwaUpdatePrompt />
         {/* Navbar's NotificationCentreDropdown consumes this context. */}
         <NotificationSocketProvider enabled={pushNotificationsEnabled}>
           <BrowserRouter>
