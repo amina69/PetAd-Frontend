@@ -723,7 +723,7 @@ export default function CaretakerDashboardPage() {
                         <ArrowRight
                           size={16}
                           aria-hidden="true"
-                          className="text-gray-300 transition-colors group-hover:text-[#E84D2A]"
+                          className="rtl-mirror text-gray-300 transition-colors group-hover:text-[#E84D2A]"
                         />
                       </span>
                     </Link>
