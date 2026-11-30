@@ -136,7 +136,7 @@ export function SignInForm() {
                 <LiveRegion assertive>
                     {errors.submit ??
                         (Object.keys(errors).some((key) => key !== "submit")
-                            ? "Please correct the highlighted fields."
+                            ? t("signIn", "fieldErrors")
                             : "")}
                 </LiveRegion>
                 <GoogleButton
