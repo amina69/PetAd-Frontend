@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+storybook-static
 *.locals
 
 # Local issue notes (not shipped)
@@ -31,3 +32,7 @@ playwright-report/
 test-results/
 .playwright/
 e2e/.auth/
+
+# Lighthouse CI reports
+.lighthouseci/
+storybook-static/
