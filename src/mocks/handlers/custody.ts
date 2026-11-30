@@ -10,6 +10,7 @@ const MOCK_CUSTODY_DETAILS: Record<string, CustodyDetails> = {
     ownerId: "user-2",
     startDate: "2026-03-25T10:00:00Z",
     endDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    escrowId: "escrow-001",
     createdAt: "2026-03-25T10:00:00Z",
     updatedAt: "2026-03-25T10:10:00Z",
   },
