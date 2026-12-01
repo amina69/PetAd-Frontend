@@ -1,10 +1,12 @@
 import { rmSync } from "node:fs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { visualizer } from "rollup-plugin-visualizer";
+import { VitePWA } from "vite-plugin-pwa";
 
 // Source maps are uploaded to the error tracker during the CI release build and
 // then deleted, so the release id must match the one the app reports at runtime
@@ -49,24 +51,39 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     mswPlugin(),
-    // Hidden source maps are generated for every build; the plugin uploads them
-    // to Sentry under the git-SHA release and deletes them afterwards so the
-    // deployed artifact never contains .map files. Without CI credentials it is
-    // skipped, and the release workflow strips any remaining maps before deploy.
-    ...(sentryUploadEnabled
-      ? [
-          sentryVitePlugin({
-            org: sentryOrg,
-            project: sentryProject,
-            authToken: sentryAuthToken,
-            release: { name: sentryRelease },
-            sourcemaps: {
-              filesToDeleteAfterUpload: "./dist/**/*.map",
+    ...(loadEnv(mode, process.cwd(), "").VITE_MSW === "true"
+      ? []
+      : [
+          VitePWA({
+            strategies: "injectManifest",
+            srcDir: "src",
+            filename: "sw.ts",
+            injectRegister: false,
+            registerType: "prompt",
+            devOptions: { enabled: false },
+            injectManifest: {
+              globPatterns: ["**/*.{html,js,css,ico,png,svg,webp,woff2}"],
+              globIgnores: ["**/mockServiceWorker.js"],
             },
-            telemetry: false,
+            manifest: {
+              name: "PetAd",
+              short_name: "PetAd",
+              description: "Find a loving home for every pet.",
+              theme_color: "#ffffff",
+              background_color: "#ffffff",
+              display: "standalone",
+              start_url: "/",
+              icons: [
+                {
+                  src: "/vite.svg",
+                  sizes: "any",
+                  type: "image/svg+xml",
+                  purpose: "any",
+                },
+              ],
+            },
           }),
-        ]
-      : []),
+        ]),
     ...(mode === "analyze"
       ? [
           visualizer({
@@ -97,7 +114,7 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    exclude: ["e2e/**", "node_modules/**", "dist/**"],
+    exclude: ["e2e/**", "pwa/**", "node_modules/**", "dist/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
