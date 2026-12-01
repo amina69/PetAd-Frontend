@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "../lib/queryKeys";
 import { documentService } from "../api/documentService";
 import { DocumentList } from "../features/documents/components/DocumentList";
 import { DocumentUploadPanel } from "../features/documents/components/DocumentUploadPanel";
 
 export default function DocumentsPage() {
   const documentsQuery = useQuery({
-    queryKey: ["documents"],
+    queryKey: queryKeys.documents.list(),
     queryFn: () => documentService.getDocuments(),
   });
 

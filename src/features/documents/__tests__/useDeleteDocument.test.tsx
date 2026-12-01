@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { queryKeys } from "../../../lib/queryKeys";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../lib/api-errors";
@@ -46,7 +47,7 @@ function renderList() {
 
   function Harness() {
     const query = useQuery({
-      queryKey: ["documents"],
+      queryKey: queryKeys.documents.list(),
       queryFn: () => documentService.getDocuments(),
     });
     if (!query.data) return <p>Loading documents…</p>;

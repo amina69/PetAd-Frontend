@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { House, Eye, List, Heart, ChevronDown, ClipboardList, MessageCircle } from "lucide-react";
+import { House, Eye, List, Heart, ChevronDown, ClipboardList, MessageCircle, Bookmark, Settings } from "lucide-react";
 import logo from "../../assets/logo.svg";
 import owner from "../../assets/owner.png";
 import { PendingApprovalBadge } from "../badges/PendingApprovalBadge";
@@ -7,11 +7,16 @@ import { useRoleGuard } from "../../hooks/useRoleGuard";
 import { DeferredNotificationCentreDropdown } from "../notifications";
 import { ThemeToggle } from "../theme-toggle";
 import { FreighterWalletButton } from "../wallet/FreighterWalletButton";
+import { Flag } from "../Flag";
+import { useFlag } from "../../hooks/useFlag";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 
 const baseNavLinks = [
   { label: "Home", path: "/home", icon: House },
   { label: "Interests", path: "/interests", icon: Eye },
   { label: "Listings", path: "/listings", icon: List },
+  { label: "Saved searches", path: "/saved-searches", icon: Bookmark },
   { label: "Messages", path: "/messages", icon: MessageCircle },
 ];
 
@@ -25,9 +30,21 @@ type NavLink = {
 export function Navbar() {
   const location = useLocation();
   const { canApprove, isAdmin } = useRoleGuard();
+  const messagingEnabled = useFlag("messaging");
+  const { t } = useTranslation();
+
+  function getNavLabel(link: NavLink): string {
+    if (link.path === "/home") return t("navigation.home");
+    if (link.path === "/interests") return t("navigation.interests");
+    if (link.path === "/listings") return t("navigation.listings");
+    if (link.path === "/messages") return t("navigation.messages");
+    return link.label;
+  }
 
   const navLinks: NavLink[] = [
-    ...baseNavLinks,
+    ...baseNavLinks.filter(
+      (link) => link.path !== "/messages" || messagingEnabled,
+    ),
     ...(isAdmin
       ? [
           {
@@ -50,7 +67,7 @@ export function Navbar() {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 w-full bg-white dark:bg-gray-950 border-b border-gray-100 dark:border-gray-800 px-6 py-4 flex items-center justify-between">
+    <nav className="sticky top-0 z-50 w-full bg-white dark:bg-gray-950 border-b border-gray-100 dark:border-gray-800 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-y-2">
       <Link to="/home" className="flex items-center gap-2">
         <img src={logo} alt="Logo" className="w-8 h-8" />
         <div>
@@ -79,7 +96,7 @@ export function Navbar() {
             >
               <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
               <span className="inline-flex items-center gap-2">
-                {link.label}
+                {getNavLabel(link)}
                 {link.hasBadge ? <PendingApprovalBadge /> : null}
               </span>
             </Link>
@@ -87,24 +104,48 @@ export function Navbar() {
         })}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+        <label className="sr-only" htmlFor="language-select">
+          {t("language")}
+        </label>
+        <select
+          id="language-select"
+          aria-label={t("language")}
+          value={i18n.resolvedLanguage ?? "en"}
+          onChange={(event) => void i18n.changeLanguage(event.target.value)}
+          className="rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-gray-700"
+        >
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+
         <Link
           to="/favourites"
           className="relative p-2.5 bg-gray-50 dark:bg-gray-800 rounded-full text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
         >
           <Heart size={20} />
-          <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 text-[10px] font-bold text-white bg-[#001323] dark:bg-blue-600 rounded-full">
+          <span className="absolute -top-1 -end-1 flex items-center justify-center w-5 h-5 text-[10px] font-bold text-white bg-[#001323] dark:bg-blue-600 rounded-full">
             2
           </span>
         </Link>
 
-        <ThemeToggle />
+        <Flag name="darkMode">
+          <ThemeToggle />
+        </Flag>
+
+        <Link
+          to="/settings/notifications"
+          aria-label="Settings"
+          className="rounded-full p-2.5 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+        >
+          <Settings size={20} />
+        </Link>
 
         <FreighterWalletButton />
 
         <DeferredNotificationCentreDropdown />
 
-        <div className="flex items-center gap-3 ml-2 cursor-pointer group">
+<div className="flex items-center gap-1 sm:gap-3 sm:ms-2 cursor-pointer group">
           <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-100">
             <img src={owner} alt="User Avatar" loading="lazy" className="w-full h-full object-cover" />
           </div>
