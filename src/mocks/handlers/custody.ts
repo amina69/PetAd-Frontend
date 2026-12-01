@@ -2,13 +2,6 @@ import { http, HttpResponse, delay } from "msw";
 import type { CustodyArrangement, CustodyStatus } from "../../features/custody/types";
 import { eachDate } from "../../lib/dateOnly";
 
-/**
- * In-memory store of custody arrangements.
- *
- * The mock is stateful so that `POST /custody`, `PATCH /custody/:id/extend`
- * and `POST /custody/:id/end` are reflected by the list and detail endpoints,
- * exactly like a real backend.
- */
 const arrangements: CustodyArrangement[] = [
   {
     id: "custody-1",
@@ -59,17 +52,9 @@ const arrangements: CustodyArrangement[] = [
 
 const DEFAULT_PAGE_SIZE = 20;
 
-/**
- * Serialises an arrangement for the API.
- *
- * The legacy `CustodyDetails` shape (used by `custodyService.getDetails` and
- * the custody timeline page) is still served alongside the Temporary Custody
- * shape so both consumers keep working against the same endpoint.
- */
 function serialize(arrangement: CustodyArrangement) {
   return {
     ...arrangement,
-    // Legacy aliases kept for the older custody timeline screen.
     custodianId: arrangement.caretakerId,
     createdAt: `${arrangement.startDate}T10:00:00.000Z`,
     updatedAt: `${arrangement.startDate}T10:00:00.000Z`,

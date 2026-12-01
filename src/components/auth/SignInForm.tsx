@@ -1,8 +1,12 @@
+import { t } from "../../i18n";
 import React, { useState } from "react";
 import { FormInput, PasswordInput, GoogleButton, OrDivider, SubmitButton } from "./RegisterForm";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { authService } from "../../api/authService";
 import { ApiError } from "../../lib/api-errors";
+import { clearUnauthenticatedSession } from "../../lib/session";
+import { logger } from "../../lib/logger";
+import { CURRENT_USER_STORAGE_KEY } from "../../hooks/useCurrentUser";
 
 interface SignInFormData {
     email: string;
@@ -17,8 +21,10 @@ interface SignInFormErrors {
 
 /** Read the returnTo target from the query-string, then sessionStorage fallback. */
 function getReturnTo(searchParams: URLSearchParams): string {
-    const fromQuery = searchParams.get("returnTo");
-    if (fromQuery) return decodeURIComponent(fromQuery);
+    const redirect = searchParams.get("redirect") ?? searchParams.get("returnTo");
+    if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+        return redirect;
+    }
     return sessionStorage.getItem("petad_return_to") ?? "/home";
 }
 
@@ -74,10 +80,13 @@ export function SignInForm() {
                 password: formData.password,
             });
             localStorage.setItem("auth_token", response.token);
-            // Mirror the signed-in user so the app can tell which side of a
-            // custody arrangement the current user is on (owner/caretaker).
-            // The role is stored separately in "petad_user_role".
-            localStorage.setItem("petad_user", JSON.stringify(response.user));
+            clearUnauthenticatedSession();
+            // Persist the profile so forms (e.g. the adoption applicant step)
+            // can prefill the signed-in user's details.
+            localStorage.setItem(
+                CURRENT_USER_STORAGE_KEY,
+                JSON.stringify(response.user),
+            );
 
             const returnTo = getReturnTo(searchParams);
             sessionStorage.removeItem("petad_return_to");
@@ -98,13 +107,13 @@ export function SignInForm() {
     };
 
     const handleGoogleSignIn = () => {
-        console.log("Google sign in");
+        logger.debug("Google sign in");
     };
 
     return (
         <div className="w-full">
             <h2 className="text-2xl font-bold text-gray-900 text-center mb-6">
-                Welcome Pet Lover!
+                {t("signIn", "welcome")}
             </h2>
 
             {/* Pending-action hint banner */}
@@ -113,13 +122,13 @@ export function SignInForm() {
                     role="status"
                     className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-xl text-sm text-orange-700 text-center"
                 >
-                    Sign in to continue: <strong>{pendingActionHint}</strong>
+                    {t("signIn", "continue")} <strong>{pendingActionHint}</strong>
                 </div>
             )}
 
             <div className="flex flex-col gap-5">
                 <GoogleButton
-                    label="Continue with Google"
+                    label={t("signIn", "google")}
                     onClick={handleGoogleSignIn}
                 />
 
@@ -138,9 +147,9 @@ export function SignInForm() {
 
                     <FormInput
                         id="email"
-                        label="Email Address"
+                        label={t("signIn", "email")}
                         type="email"
-                        placeholder="Enter your email address"
+                        placeholder={t("signIn", "emailPlaceholder")}
                         autoComplete="email"
                         value={formData.email}
                         onChange={(e) => handleChange("email", e.target.value)}
@@ -150,8 +159,8 @@ export function SignInForm() {
                     <div className="flex flex-col gap-1">
                         <PasswordInput
                             id="password"
-                            label="Password"
-                            placeholder="Create your password"
+                            label={t("signIn", "password")}
+                            placeholder={t("signIn", "passwordPlaceholder")}
                             value={formData.password}
                             onChange={(value) => handleChange("password", value)}
                             error={errors.password}
@@ -161,21 +170,21 @@ export function SignInForm() {
                                 to="/forgot-password"
                                 className="text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
                             >
-                                Forget Password?
+                                {t("signIn", "forgot")}
                             </Link>
                         </div>
                     </div>
 
-                    <SubmitButton label="Sign In" isLoading={isLoading} />
+                    <SubmitButton label={t("signIn", "submit")} isLoading={isLoading} />
                 </form>
 
                 <p className="text-center text-sm text-gray-600 mt-2">
-                    Don&apos;t have an account?{" "}
+                    {t("signIn", "noAccount")}{" "}
                     <Link
                         to="/register"
                         className="font-semibold text-[#E84D2A] hover:underline"
                     >
-                        Create Account
+                        {t("signIn", "register")}
                     </Link>
                 </p>
             </div>

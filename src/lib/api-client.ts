@@ -1,9 +1,18 @@
 import type { ApiClientConfig } from "../types/auth";
-import { ApiError, ValidationApiError } from "./api-errors";
+import { ApiError, NetworkError, ValidationApiError } from "./api-errors";
+import { logger } from "./logger";
+import { queryClient } from "./query-client";
+import { markSessionUnauthenticated, redirectToLogin } from "./session";
+import { recordApiFailure, recordApiSuccess } from "./resilience";
+
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
 class ApiClient {
 	private baseURL: string;
 	private defaultHeaders: Record<string, string>;
 	private onUnauthorized?: () => void;
+	private unauthorizedHandled = false;
+	private requestTimeoutMs: number;
 
 	constructor(config: ApiClientConfig) {
 		this.baseURL = config.baseURL;
@@ -12,6 +21,10 @@ class ApiClient {
 			...config.headers,
 		};
 		this.onUnauthorized = config.onUnauthorized;
+		this.requestTimeoutMs = Math.max(
+			1,
+			config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
+		);
 	}
 
 	private getToken(): string | null {
@@ -38,17 +51,29 @@ class ApiClient {
 		return headers;
 	}
 
+	private expireSession(): void {
+		if (typeof window !== "undefined") {
+			localStorage.removeItem("auth_token");
+			sessionStorage.removeItem("auth_token");
+		}
+
+		if (this.unauthorizedHandled) return;
+		this.unauthorizedHandled = true;
+		queryClient.clear();
+		markSessionUnauthenticated();
+
+		if (this.onUnauthorized) {
+			this.onUnauthorized();
+			return;
+		}
+
+		redirectToLogin();
+	}
+
 	private async handleResponse<T>(response: Response): Promise<T> {
 		if (!response.ok) {
-			// Handle 401 Unauthorized
-
 			if (response.status === 401) {
-				if (typeof window !== "undefined") {
-					localStorage.removeItem("auth_token");
-					sessionStorage.removeItem("auth_token");
-				}
-
-				this.onUnauthorized?.();
+				this.expireSession();
 
 				throw new ApiError("Unauthorized access", {
 					status: 401,
@@ -111,36 +136,101 @@ if (response.status === 422) {
 		options: RequestInit = {},
 	): Promise<T> {
 		const url = `${this.baseURL}${endpoint}`;
-		const headers = this.getHeaders();
+		const headers = this.getHeaders() as Record<string, string>;
+		const controller = new AbortController();
+		let timedOut = false;
+		const forwardAbort = () => controller.abort();
+
+		if (options.signal?.aborted) {
+			controller.abort();
+		} else {
+			options.signal?.addEventListener("abort", forwardAbort, { once: true });
+		}
+
+		const timeoutId = setTimeout(() => {
+			timedOut = true;
+			controller.abort();
+		}, this.requestTimeoutMs);
+
+		// Multipart bodies need the browser to set Content-Type (with the boundary).
+		if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+			delete headers["Content-Type"];
+		}
 
 		try {
+			const method = (options.method ?? "GET").toUpperCase();
+			if (
+				!["GET", "HEAD", "OPTIONS"].includes(method) &&
+				typeof navigator !== "undefined" &&
+				navigator.onLine === false
+			) {
+				recordApiFailure();
+				throw new NetworkError();
+			}
+
 			const response = await fetch(url, {
 				...options,
+				signal: controller.signal,
 				headers: {
 					...headers,
 					...options.headers,
 				},
 			});
 
-			return this.handleResponse<T>(response);
-		} catch (error) {
-			// Check if it's a network error
-			if (error instanceof TypeError && error.message === "Failed to fetch") {
-				throw new ApiError("Network error - please check your connection", {
-					code: "NETWORK_ERROR",
-					isNetworkError: true,
-				});
+			if (response.status >= 500) {
+				recordApiFailure();
+				if (
+					response.status === 503 &&
+					endpoint !== "/flags" &&
+					!endpoint.startsWith("/flags?") &&
+					typeof window !== "undefined"
+				) {
+					window.dispatchEvent(new Event("petad:maintenance"));
+				}
+			} else if (response.ok) {
+				recordApiSuccess();
 			}
 
-			// Re-throw if it's already an ApiError
-			if (error instanceof ApiError || (error as Error).name === "ApiError") {
+			return this.handleResponse<T>(response);
+		} catch (error) {
+			if (timedOut) {
+				const timeoutError = new ApiError(
+					"The request timed out. Please try again.",
+					{ status: 408, code: "TIMEOUT" },
+				);
+				recordApiFailure();
+				throw timeoutError;
+			}
+
+			if (error instanceof Error && error.name === "AbortError") {
 				throw error;
+			}
+
+			if (
+				error instanceof ApiError ||
+				error instanceof NetworkError ||
+				(error as Error).name === "ApiError"
+			) {
+				throw error;
+			}
+
+			const offline =
+				(typeof navigator !== "undefined" && navigator.onLine === false) ||
+				(error instanceof TypeError && error.message === "Failed to fetch");
+
+			if (offline) {
+				const networkError = new NetworkError();
+				recordApiFailure();
+				throw networkError;
 			}
 
 			// Wrap unknown errors
 			throw new ApiError(
 				error instanceof Error ? error.message : "Unknown error occurred",
 			);
+		} finally {
+			clearTimeout(timeoutId);
+			options.signal?.removeEventListener("abort", forwardAbort);
 		}
 	}
 
@@ -156,7 +246,12 @@ if (response.status === 422) {
 		return this.request<T>(endpoint, {
 			...options,
 			method: "POST",
-			body: data ? JSON.stringify(data) : undefined,
+			body:
+				typeof FormData !== "undefined" && data instanceof FormData
+					? data
+					: data
+						? JSON.stringify(data)
+						: undefined,
 		});
 	}
 
@@ -189,7 +284,7 @@ if (response.status === 422) {
 	}
 
 	setTokenStorage(storage: "localStorage" | "sessionStorage" | "cookie") {
-		console.log(`Token storage set to ${storage}`);
+		logger.debug(`Token storage set to ${storage}`);
 	}
 }
 
@@ -216,6 +311,6 @@ const API_URL = import.meta.env.VITE_API_URL ?? defaultApiUrl;
 export const apiClient = createApiClient({
 	baseURL: API_URL,
 	onUnauthorized: () => {
-		window.location.href = "/login";
+		redirectToLogin();
 	},
 });

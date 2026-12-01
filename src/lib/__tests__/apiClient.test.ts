@@ -104,6 +104,19 @@ describe("ApiClient", () => {
 			const [, init] = fetchMock.mock.calls[0];
 			expect(init.body).toBeUndefined();
 		});
+
+		it("passes FormData through untouched and lets the browser set the multipart Content-Type", async () => {
+			fetchMock.mockResolvedValueOnce(makeResponse({ ok: true }, 201));
+			const client = freshClient();
+			const form = new FormData();
+			form.append("body", "hi");
+
+			await client.post("/upload", form);
+
+			const [, init] = fetchMock.mock.calls[0];
+			expect(init.body).toBe(form);
+			expect(init.headers["Content-Type"]).toBeUndefined();
+		});
 	});
 
 	describe("PUT", () => {
@@ -241,6 +254,24 @@ describe("ApiClient", () => {
 			});
 		});
 
+		it("requests maintenance navigation for 503s but not for feature-flag failures", async () => {
+			const dispatchEvent = vi.spyOn(window, "dispatchEvent");
+			const client = freshClient();
+			fetchMock
+				.mockResolvedValueOnce(makeResponse({}, 503))
+				.mockResolvedValueOnce(makeResponse({}, 503));
+
+			await expect(client.get("/listings")).rejects.toMatchObject({ status: 503 });
+			expect(dispatchEvent).toHaveBeenCalledWith(
+				expect.objectContaining({ type: "petad:maintenance" }),
+			);
+
+			dispatchEvent.mockClear();
+			await expect(client.get("/flags")).rejects.toMatchObject({ status: 503 });
+			expect(dispatchEvent).not.toHaveBeenCalled();
+			dispatchEvent.mockRestore();
+		});
+
 		it("falls back to a generic message when the 4xx body is not JSON", async () => {
 			fetchMock.mockResolvedValueOnce(
 				new Response("Bad Request", {
@@ -262,9 +293,53 @@ describe("ApiClient", () => {
 			const client = freshClient();
 
 			await expect(client.get("/offline")).rejects.toMatchObject({
-				name: "ApiError",
+				name: "NetworkError",
 				isNetworkError: true,
-				message: expect.stringContaining("Network error"),
+				message: "You appear to be offline",
+			});
+		});
+
+		it("passes AbortSignal through to fetch and rethrows abort errors", async () => {
+			const controller = new AbortController();
+			fetchMock.mockRejectedValueOnce(
+				Object.assign(new Error("aborted"), { name: "AbortError" }),
+			);
+			const client = freshClient();
+
+			await expect(
+				client.get("/slow", { signal: controller.signal }),
+			).rejects.toMatchObject({ name: "AbortError" });
+			expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+			expect(fetchMock.mock.calls[0][1].signal).not.toBe(controller.signal);
+		});
+
+		it("blocks mutations while offline without sending the request", async () => {
+			const offline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+			const client = freshClient();
+
+			await expect(client.post("/mutations", { value: true })).rejects.toMatchObject({
+				name: "NetworkError",
+			});
+			expect(fetchMock).not.toHaveBeenCalled();
+			offline.mockRestore();
+		});
+
+		it("converts a request timeout into a helpful API error", async () => {
+			fetchMock.mockImplementation(
+				(_url: string, options: RequestInit) =>
+					new Promise((_resolve, reject) => {
+						options.signal?.addEventListener("abort", () =>
+							reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
+						);
+					}),
+			);
+			const client = freshClient({ requestTimeoutMs: 5 });
+
+			await expect(client.get("/slow")).rejects.toMatchObject({
+				name: "ApiError",
+				status: 408,
+				code: "TIMEOUT",
+				message: "The request timed out. Please try again.",
 			});
 		});
 
@@ -330,6 +405,22 @@ describe("ApiClient", () => {
 				status: 401,
 				message: "Unauthorized access",
 			});
+		});
+
+		it("runs the unauthorized handler once for five simultaneous 401s", async () => {
+			const onUnauthorized = vi.fn();
+			fetchMock.mockImplementation(() =>
+				Promise.resolve(makeResponse({}, 401)),
+			);
+			const client = freshClient({ onUnauthorized });
+
+			await Promise.all(
+				Array.from({ length: 5 }, () =>
+					client.get("/secret").catch(() => undefined),
+				),
+			);
+
+			expect(onUnauthorized).toHaveBeenCalledOnce();
 		});
 	});
 
