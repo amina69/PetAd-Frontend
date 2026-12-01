@@ -98,7 +98,7 @@ export function PasswordInput({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete="new-password"
-          className={`w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pr-11 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all
+          className={`w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pe-11 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all
             focus:border-[#E84D2A] focus:ring-2 focus:ring-[#E84D2A]/20
             ${error ? "border-red-400 focus:border-red-400 focus:ring-red-400/20" : ""}`}
           aria-invalid={!!error}
@@ -107,7 +107,7 @@ export function PasswordInput({
         <button
           type="button"
           onClick={() => setShow((prev) => !prev)}
-          className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+          className="absolute inset-y-0 end-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
           aria-label={show ? "Hide password" : "Show password"}
         >
           {show ? (
@@ -273,13 +273,12 @@ export function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showIdentityModal, setShowIdentityModal] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
 
   // Use useRegister for form state management (values, validation, errors)
   const {
     form,
     errors,
-    handleChange: useRegisterHandleChange,
+    handleChange: updateRegisterField,
     validate,
   } = useRegister();
 
@@ -288,11 +287,7 @@ export function RegisterForm() {
     field: keyof typeof form,
     value: string | boolean,
   ) => {
-    if (field === "termsAccepted") {
-      setTermsAccepted(value as boolean);
-    } else {
-      useRegisterHandleChange(field, value as string);
-    }
+    updateRegisterField(field, value);
   };
 
   // Custom submit that checks terms acceptance
@@ -417,7 +412,7 @@ export function RegisterForm() {
             <input
               type="checkbox"
               id="terms-accept"
-              checked={termsAccepted}
+              checked={form.termsAccepted}
               onChange={(e) => handleChange("termsAccepted", e.target.checked)}
               className="rounded border-gray-300 focus:ring-[#E84D2A] w-4 h-4 cursor-pointer"
               required
@@ -440,9 +435,9 @@ export function RegisterForm() {
                 Privacy Policy
               </a>.
             </span>
-            <p className="text-xs text-red-500 ml-4">
-              {"Submit blocked without terms acceptance"}
-            </p>
+            {errors.terms && (
+              <p className="text-xs text-red-500 ml-4">{errors.terms}</p>
+            )}
           </div>
 
           <SubmitButton

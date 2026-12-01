@@ -79,12 +79,15 @@ export function useRegister() {
   }, [form]);
 
   const handleChange = useCallback(
-    (field: keyof RegisterFormValues, value: string) => {
+    <K extends keyof RegisterFormValues>(
+      field: K,
+      value: RegisterFormValues[K],
+    ) => {
       setForm((prev) => ({ ...prev, [field]: value }));
 
-      // Clear error when user starts typing
-      if (errors[field as keyof RegisterErrors]) {
-        setErrors((prev) => ({ ...prev, [field]: undefined }));
+      const errorField = field === "termsAccepted" ? "terms" : field;
+      if (errors[errorField as keyof RegisterErrors]) {
+        setErrors((prev) => ({ ...prev, [errorField]: undefined }));
       }
     },
     [errors],

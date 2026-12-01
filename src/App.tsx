@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useNotificationDeepLink } from "./hooks/useNotificationDeepLink";
 import { MainLayout } from "./components/layout/MainLayout";
@@ -11,6 +11,9 @@ import ListingsPage from "./pages/ListingsPage";
 import { PrivacyPage } from "./pages/legal/PrivacyPage";
 import { TermsPage } from "./pages/legal/TermsPage";
 import { CookiesPage } from "./pages/legal/CookiesPage";
+import { Flag } from "./components/Flag";
+import MaintenancePage from "./pages/MaintenancePage";
+import { useInstallPrompt } from "./hooks/useInstallPrompt";
 
 const FavouritePage = lazy(() => import("./pages/FavouritePage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
@@ -59,6 +62,11 @@ const DocumentVerificationPage = lazy(() => import("./pages/admin/DocumentVerifi
 const UsersPage = lazy(() => import("./pages/admin/UsersPage"));
 const AuditLogPage = lazy(() => import("./pages/admin/AuditLogPage"));
 const CaretakerDashboardPage = lazy(() => import("./pages/CaretakerDashboardPage"));
+const SavedSearchesPage = lazy(() =>
+  import("./features/pets/components/SavedSearchesPage").then(({ SavedSearchesPage }) => ({
+    default: SavedSearchesPage,
+  })),
+);
 
 function RouteLoadingFallback() {
   return (
@@ -70,6 +78,12 @@ function RouteLoadingFallback() {
 
 function App() {
   useNotificationDeepLink();
+  const installPrompt = useInstallPrompt();
+  const [isRtl, setIsRtl] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dir = isRtl ? "rtl" : "ltr";
+  }, [isRtl]);
 
   return (
     /**
@@ -78,7 +92,18 @@ function App() {
      */
     <AuthGateProvider>
       <Suspense fallback={<RouteLoadingFallback />}>
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            onClick={() => setIsRtl((current) => !current)}
+            aria-pressed={isRtl}
+            className="fixed bottom-4 end-4 z-[100] rounded-full bg-[#0D162B] px-4 py-2 text-sm font-semibold text-white shadow-lg"
+          >
+            RTL: {isRtl ? "On" : "Off"}
+          </button>
+        )}
         <Routes>
+        <Route path="/maintenance" element={<MaintenancePage />} />
         {/* ── Root redirect ─────────────────────────────────────────────── */}
         <Route path="/" element={<Navigate to="/home" replace />} />
 
@@ -99,6 +124,7 @@ function App() {
         <Route element={<PublicRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/home" element={<HomePage />} />
+            <Route path="/saved-searches" element={<SavedSearchesPage />} />
             <Route path="/listings" element={<ListingsPage />} />
             <Route path="/listings/:id" element={<PetListingDetailsPage />} />
           </Route>
@@ -112,15 +138,29 @@ function App() {
             <Route path="/favourites" element={<FavouritePage />} />
             <Route path="/interests" element={<InterestPage />} />
             <Route path="/notifications" element={<NotificationPage />} />
-            <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/messages/:conversationId" element={<MessagesPage />} />
+            <Route
+              path="/messages"
+              element={
+                <Flag name="messaging" fallback={<Navigate to="/home" replace />}>
+                  <MessagesPage />
+                </Flag>
+              }
+            />
+            <Route
+              path="/messages/:conversationId"
+              element={
+                <Flag name="messaging" fallback={<Navigate to="/home" replace />}>
+                  <MessagesPage />
+                </Flag>
+              }
+            />
             <Route
               path="/notification-preferences"
               element={<NotificationPreferencesPage />}
             />
             <Route
               path="/settings/notifications"
-              element={<NotificationsPage />}
+              element={<NotificationsPage installPrompt={installPrompt} />}
             />
             <Route path="/list-for-adoption" element={<EditAdoptionListing />} />
             <Route path="/my-listings/:id" element={<ListingDetailsPage />} />
