@@ -2,7 +2,10 @@ import { apiClient } from "../lib/api-client";
 import { type Document } from "../types/documents";
 import { ApiError, ValidationApiError } from "../lib/api-errors";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+const isMockServiceWorkerEnabled = import.meta.env.VITE_MSW === "true";
+const API_URL =
+    import.meta.env.VITE_API_URL ??
+    (isMockServiceWorkerEnabled ? "/api" : "http://localhost:3000/api");
 
 function getToken(): string | null {
     if (typeof window !== "undefined") {
@@ -201,6 +204,10 @@ export const documentService = {
         });
     },
 
+    deleteDocument: async (documentId: string): Promise<void> => {
+        await apiClient.delete(`/documents/${documentId}`);
+    },
+
     getDocuments: async (adoptionId?: string, disputeId?: string): Promise<Document[]> => {
         const params = new URLSearchParams();
         if (adoptionId) params.append("adoptionId", adoptionId);
@@ -210,6 +217,11 @@ export const documentService = {
         const endpoint = `/documents${queryString ? `?${queryString}` : ""}`;
 
         return apiClient.get(endpoint);
+    },
+
+    /** Documents awaiting an admin decision. GET /documents?status=pending */
+    getPendingDocuments: async (): Promise<Document[]> => {
+        return apiClient.get("/documents?status=pending");
     },
 
     verifyDocument: async (documentId: string): Promise<{ verified: boolean, hash: string }> => {
