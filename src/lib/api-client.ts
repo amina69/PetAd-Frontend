@@ -4,16 +4,76 @@ import { reportApiFailure, reportApiSuccess } from "./apiHealth";
 import { logger } from "./logger";
 import { queryClient } from "./query-client";
 import { markSessionUnauthenticated, redirectToLogin } from "./session";
-import { recordApiFailure, recordApiSuccess } from "./resilience";
 
-const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+/** Default per-request timeout. Override via `ApiClientConfig.timeoutMs`. */
+export const DEFAULT_TIMEOUT_MS = 15_000;
+
+/** Default automatic retries for idempotent requests (GET/HEAD). */
+export const DEFAULT_MAX_RETRIES = 2;
+
+/** Base delay for the jittered exponential retry backoff. */
+export const DEFAULT_RETRY_BASE_DELAY_MS = 300;
+
+const IDEMPOTENT_METHODS = new Set(["GET", "HEAD"]);
+
+/**
+ * Request options accepted by every `ApiClient` verb.
+ *
+ * `idempotencyKey` is sent as the `Idempotency-Key` header so create actions
+ * can safely be retried by the caller (or de-duplicated by the backend).
+ */
+export interface ApiRequestOptions extends RequestInit {
+	idempotencyKey?: string;
+}
+
+/** Generate a client-side idempotency key for create actions. */
+export function createIdempotencyKey(): string {
+	if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+		return crypto.randomUUID();
+	}
+
+	// Fallback for older browsers / test environments without crypto.randomUUID.
+	return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function isIdempotentMethod(method: string): boolean {
+	return IDEMPOTENT_METHODS.has(method.toUpperCase());
+}
+
+/**
+ * Failures worth retrying automatically: server errors, timeouts and network
+ * failures. 4xx responses are deterministic and must not be retried.
+ */
+function isRetryableError(error: unknown): boolean {
+	if (error instanceof NetworkError || error instanceof TimeoutError) return true;
+	if (error instanceof ApiError) {
+		return error.status !== undefined && error.status >= 500;
+	}
+	return false;
+}
+
+/**
+ * Jittered exponential backoff. Full jitter spreads concurrent retries so a
+ * recovered backend is not hit by a synchronised thundering herd.
+ */
+export function retryDelayMs(attempt: number, baseDelayMs: number): number {
+	const backoff = baseDelayMs * Math.pow(2, attempt);
+	return Math.round(backoff + Math.random() * baseDelayMs);
+}
+
+function sleep(ms: number): Promise<void> {
+	if (ms <= 0) return Promise.resolve();
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 class ApiClient {
 	private baseURL: string;
 	private defaultHeaders: Record<string, string>;
 	private onUnauthorized?: () => void;
 	private unauthorizedHandled = false;
-	private requestTimeoutMs: number;
+	private timeoutMs: number;
+	private maxRetries: number;
+	private retryBaseDelayMs: number;
 
 	constructor(config: ApiClientConfig) {
 		this.baseURL = config.baseURL;
@@ -22,10 +82,13 @@ class ApiClient {
 			...config.headers,
 		};
 		this.onUnauthorized = config.onUnauthorized;
-		this.requestTimeoutMs = Math.max(
-			1,
-			config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
+		this.timeoutMs = Math.max(
+			0,
+			config.timeoutMs ?? config.requestTimeoutMs ?? DEFAULT_TIMEOUT_MS,
 		);
+		this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES;
+		this.retryBaseDelayMs =
+			config.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
 	}
 
 	private getToken(): string | null {
@@ -104,18 +167,20 @@ class ApiClient {
 			const code = (errorData as { code?: string } | undefined)?.code;
 
 			// Normalize all errors to ApiError (except validation)
-if (response.status === 422) {
-  const fields =
-    (errorData as { fields?: Record<string, string[]> } | undefined)?.fields ??
-    (errorData as { errors?: Record<string, string[]> } | undefined)?.errors ??
-    {};
+			if (response.status === 422) {
+				const fields =
+					(errorData as { fields?: Record<string, string[]> } | undefined)
+						?.fields ??
+					(errorData as { errors?: Record<string, string[]> } | undefined)
+						?.errors ??
+					{};
 
-  throw new ValidationApiError(message, fields, {
-    status: 422,
-    code,
-    data: errorData,
-  });
-}
+				throw new ValidationApiError(message, fields, {
+					status: 422,
+					code,
+					data: errorData,
+				});
+			}
 
 			throw new ApiError(message, {
 				status: response.status,
@@ -210,20 +275,6 @@ if (response.status === 422) {
 		const { idempotencyKey, ...init } = options;
 		const url = `${this.baseURL}${endpoint}`;
 		const headers = this.getHeaders() as Record<string, string>;
-		const controller = new AbortController();
-		let timedOut = false;
-		const forwardAbort = () => controller.abort();
-
-		if (options.signal?.aborted) {
-			controller.abort();
-		} else {
-			options.signal?.addEventListener("abort", forwardAbort, { once: true });
-		}
-
-		const timeoutId = setTimeout(() => {
-			timedOut = true;
-			controller.abort();
-		}, this.requestTimeoutMs);
 
 		if (idempotencyKey) {
 			headers["Idempotency-Key"] = idempotencyKey;
@@ -234,28 +285,31 @@ if (response.status === 422) {
 			delete headers["Content-Type"];
 		}
 
-		try {
-			const method = (options.method ?? "GET").toUpperCase();
-			if (
-				!["GET", "HEAD", "OPTIONS"].includes(method) &&
-				typeof navigator !== "undefined" &&
-				navigator.onLine === false
-			) {
-				recordApiFailure();
-				throw new NetworkError();
-			}
+		const method = (init.method ?? "GET").toUpperCase();
 
-			const response = await fetch(url, {
-				...options,
-				signal: controller.signal,
-				headers: {
-					...headers,
-					...options.headers,
-				},
-			});
+		if (
+			!["GET", "HEAD", "OPTIONS"].includes(method) &&
+			typeof navigator !== "undefined" &&
+			navigator.onLine === false
+		) {
+			throw new NetworkError();
+		}
 
-			if (response.status >= 500) {
-				recordApiFailure();
+		// Non-idempotent requests (POST/PUT/PATCH/DELETE) are never auto-retried:
+		// replaying them could double-charge, duplicate a listing or resolve a
+		// dispute twice.
+		const maxRetries = isIdempotentMethod(method) ? this.maxRetries : 0;
+
+		for (let attempt = 0; ; attempt++) {
+			try {
+				const response = await this.fetchWithTimeout(url, {
+					...init,
+					headers: {
+						...headers,
+						...init.headers,
+					},
+				});
+
 				if (
 					response.status === 503 &&
 					endpoint !== "/flags" &&
@@ -264,45 +318,30 @@ if (response.status === 422) {
 				) {
 					window.dispatchEvent(new Event("petad:maintenance"));
 				}
-			} else if (response.ok) {
-				recordApiSuccess();
-			}
 
-			return this.handleResponse<T>(response);
-		} catch (error) {
-			if (timedOut) {
-				const timeoutError = new ApiError(
-					"The request timed out. Please try again.",
-					{ status: 408, code: "TIMEOUT" },
-				);
-				recordApiFailure();
-				throw timeoutError;
-			}
+				const data = await this.handleResponse<T>(response);
+				// One logical success means the API is reachable again.
+				reportApiSuccess();
+				return data;
+			} catch (error) {
+				const normalized = this.normalizeError(error);
 
-			if (error instanceof Error && error.name === "AbortError") {
-				throw error;
-			}
+				if (attempt < maxRetries && isRetryableError(normalized)) {
+					logger.warn(
+						`[API] ${method} ${endpoint} failed, retry ${attempt + 1}/${maxRetries}`,
+					);
+					await sleep(retryDelayMs(attempt, this.retryBaseDelayMs));
+					continue;
+				}
+
+				// Only server/network failures count towards degraded mode; a
+				// 4xx or a caller abort still proves the API is reachable.
+				if (isRetryableError(normalized)) {
+					reportApiFailure();
+				}
 
 				throw normalized;
 			}
-
-			const offline =
-				(typeof navigator !== "undefined" && navigator.onLine === false) ||
-				(error instanceof TypeError && error.message === "Failed to fetch");
-
-			if (offline) {
-				const networkError = new NetworkError();
-				recordApiFailure();
-				throw networkError;
-			}
-
-			// Wrap unknown errors
-			throw new ApiError(
-				error instanceof Error ? error.message : "Unknown error occurred",
-			);
-		} finally {
-			clearTimeout(timeoutId);
-			options.signal?.removeEventListener("abort", forwardAbort);
 		}
 	}
 

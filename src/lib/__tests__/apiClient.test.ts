@@ -263,7 +263,8 @@ describe("ApiClient", () => {
 
 		it("requests maintenance navigation for 503s but not for feature-flag failures", async () => {
 			const dispatchEvent = vi.spyOn(window, "dispatchEvent");
-			const client = freshClient();
+			// Retry behaviour is covered separately; keep this focused on maintenance.
+			const client = freshClient({ maxRetries: 0 });
 			fetchMock
 				.mockResolvedValueOnce(makeResponse({}, 503))
 				.mockResolvedValueOnce(makeResponse({}, 503));
@@ -344,10 +345,10 @@ describe("ApiClient", () => {
 			const client = freshClient({ requestTimeoutMs: 5 });
 
 			await expect(client.get("/slow")).rejects.toMatchObject({
-				name: "ApiError",
+				name: "TimeoutError",
 				status: 408,
 				code: "TIMEOUT",
-				message: "The request timed out. Please try again.",
+				message: expect.stringMatching(/please try again/i),
 			});
 		});
 

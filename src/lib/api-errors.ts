@@ -63,7 +63,7 @@ export class TimeoutError extends ApiError {
 	constructor(
 		message = "The server took too long to respond. Please try again.",
 	) {
-		super(message, { code: "TIMEOUT" });
+		super(message, { status: 408, code: "TIMEOUT" });
 		this.name = "TimeoutError";
 		Object.setPrototypeOf(this, new.target.prototype);
 	}
