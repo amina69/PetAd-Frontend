@@ -131,7 +131,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const startTimer = useCallback((item: ToastItem) => {
-    if (pausedRef.current.has(item.id) || timeoutIdsRef.current[item.id]) return;
+    if (
+      item.duration === 0 ||
+      pausedRef.current.has(item.id) ||
+      timeoutIdsRef.current[item.id]
+    ) {
+      return;
+    }
     const remaining = remainingRef.current[item.id] ?? item.duration;
     startedAtRef.current[item.id] = Date.now();
     timeoutIdsRef.current[item.id] = window.setTimeout(() => {
