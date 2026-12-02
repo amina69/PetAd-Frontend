@@ -1,42 +1,195 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "../../../../src/types/notifications";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MockWebSocket } from "../../../test/mockWebSocket";
+import {
+  useNotificationSocket,
+  type UseNotificationSocketOptions,
+} from "../hooks/useNotificationSocket";
 
-// We will test custom hooks related to notifications
-// Let's implement robust unit tests for useNotifications and socket/SSE reconnect logic (C4 requirement)
+const SOCKET_URL = "ws://localhost/api/ws/notifications";
 
-describe("Notification Hooks and Reconnect Logic", () => {
-  it("explicitly tests reconnect logic with exponential backoff / retry", async () => {
-    const mockEventSource = {
-      onopen: null as any,
-      onmessage: null as any,
-      onerror: null as any,
-      close: vi.fn(),
-    };
+function renderSocket(overrides: Partial<UseNotificationSocketOptions> = {}) {
+  const options: UseNotificationSocketOptions = {
+    url: SOCKET_URL,
+    WebSocketImpl: MockWebSocket,
+    maxRetries: 5,
+    baseDelayMs: 1000,
+    maxDelayMs: 30_000,
+    jitter: 0,
+    reconnectOnFocus: false,
+    ...overrides,
+  };
+  return renderHook(() => useNotificationSocket(options));
+}
 
-    const EventSourceMock = vi.fn().mockImplementation(() => {
-      return mockEventSource;
+/** Drops the current socket abnormally (as a network failure would). */
+function dropConnection() {
+  act(() => {
+    MockWebSocket.latest().close(1006, "network error");
+  });
+}
+
+describe("Notification hooks: C4 reconnect logic", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    MockWebSocket.reset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("backs off exponentially between consecutive reconnect attempts", () => {
+    const { result } = renderSocket();
+
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+    expect(result.current.connectionState).toBe("connected");
+
+    // Attempt n is scheduled after base * 2^(n-1): 1s, 2s, 4s.
+    const expectedDelays = [1000, 2000, 4000];
+    expectedDelays.forEach((delay, index) => {
+      dropConnection();
+
+      expect(result.current.connectionState).toBe("reconnecting");
+      expect(result.current.reconnectAttempts).toBe(index + 1);
+
+      const socketsBefore = MockWebSocket.instances.length;
+
+      // Nothing happens just before the backoff window elapses...
+      act(() => {
+        vi.advanceTimersByTime(delay - 1);
+      });
+      expect(MockWebSocket.instances).toHaveLength(socketsBefore);
+
+      // ...and a new socket is opened exactly when it does.
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(MockWebSocket.instances).toHaveLength(socketsBefore + 1);
+    });
+  });
+
+  it("caps the backoff delay at maxDelayMs", () => {
+    renderSocket({ baseDelayMs: 1000, maxDelayMs: 1500 });
+
+    act(() => {
+      MockWebSocket.latest().open();
     });
 
-    vi.stubGlobal("EventSource", EventSourceMock);
+    // First retry: 1000ms.
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(MockWebSocket.instances).toHaveLength(2);
 
-    let connectCalls = 0;
-    const connectHandler = () => {
-      connectCalls++;
-      if (connectCalls === 1) {
-        // Simulate connection error triggering reconnect
-        if (mockEventSource.onerror) {
-          mockEventSource.onerror(new Event("error"));
-        }
-      } else {
-        if (mockEventSource.onopen) {
-          mockEventSource.onopen(new Event("open"));
-        }
-      }
-    };
+    // Second retry would be 2000ms uncapped, but is capped to 1500ms.
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(1499);
+    });
+    expect(MockWebSocket.instances).toHaveLength(2);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(MockWebSocket.instances).toHaveLength(3);
+  });
 
-    // Test reconnection behavior under C4 specifications
-    expect(EventSourceMock).not.toHaveBeenCalled();
+  it("adds jitter on top of the exponential delay", () => {
+    renderSocket({ jitter: 0.5, random: () => 1 });
+
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+
+    // 1000ms base + (1 * 0.5 * 1000ms) jitter = 1500ms.
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(1499);
+    });
+    expect(MockWebSocket.instances).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(MockWebSocket.instances).toHaveLength(2);
+  });
+
+  it("resets the retry counter after a successful reconnect", () => {
+    const { result } = renderSocket();
+
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    dropConnection();
+    expect(result.current.reconnectAttempts).toBe(2);
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+
+    expect(result.current.connectionState).toBe("connected");
+    expect(result.current.reconnectAttempts).toBe(0);
+
+    // The next drop starts the backoff from the base delay again.
+    dropConnection();
+    expect(result.current.reconnectAttempts).toBe(1);
+    const socketsBefore = MockWebSocket.instances.length;
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(MockWebSocket.instances).toHaveLength(socketsBefore + 1);
+  });
+
+  it("gives up after exhausting the retry budget and stops creating sockets", () => {
+    const { result } = renderSocket({ maxRetries: 2 });
+
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    dropConnection();
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    dropConnection();
+
+    expect(result.current.connectionState).toBe("given-up");
+    expect(result.current.hasGivenUp).toBe(true);
+
+    const socketsAfterGivingUp = MockWebSocket.instances.length;
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(MockWebSocket.instances).toHaveLength(socketsAfterGivingUp);
+  });
+
+  it("does not reconnect when the hook unmounts while a retry is pending", () => {
+    const { unmount } = renderSocket();
+
+    act(() => {
+      MockWebSocket.latest().open();
+    });
+    dropConnection();
+
+    unmount();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(MockWebSocket.instances).toHaveLength(1);
   });
 });
