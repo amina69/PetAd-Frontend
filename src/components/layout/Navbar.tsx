@@ -7,12 +7,16 @@ import { useRoleGuard } from "../../hooks/useRoleGuard";
 import { DeferredNotificationCentreDropdown } from "../notifications";
 import { ThemeToggle } from "../theme-toggle";
 import { FreighterWalletButton } from "../wallet/FreighterWalletButton";
+import { Flag } from "../Flag";
+import { useFlag } from "../../hooks/useFlag";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useLocale, type TranslationKey } from "../../i18n";
 
 const baseNavLinks = [
   { labelKey: "nav.home", path: "/home", icon: House },
   { labelKey: "nav.interests", path: "/interests", icon: Eye },
   { labelKey: "nav.listings", path: "/listings", icon: List },
+  { labelKey: "nav.savedSearches", path: "/saved-searches", icon: Bookmark },
   { labelKey: "nav.messages", path: "/messages", icon: MessageCircle },
 ] satisfies { labelKey: TranslationKey; path: string; icon: typeof House }[];
 
@@ -26,6 +30,7 @@ type NavLink = {
 export function Navbar() {
   const location = useLocation();
   const { canApprove, isAdmin } = useRoleGuard();
+  const messagingEnabled = useFlag("messaging");
   const { t } = useLocale();
 
   const navLinks: NavLink[] = [
@@ -92,19 +97,7 @@ export function Navbar() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-        <label className="sr-only" htmlFor="language-select">
-          {t("language")}
-        </label>
-        <select
-          id="language-select"
-          aria-label={t("language")}
-          value={i18n.resolvedLanguage ?? "en"}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-          className="rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-gray-700"
-        >
-          <option value="en">English</option>
-          <option value="es">Español</option>
-        </select>
+        <LanguageSwitcher hideLabel />
 
         <Link
           to="/favourites"

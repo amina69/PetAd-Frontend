@@ -47,6 +47,21 @@ const fallbackContext: LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue>(fallbackContext);
 
+/** Pseudo-locale is selected through the URL/session, not the locale list. */
+function isPseudoLocaleActive(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    const requested = new URLSearchParams(window.location.search).get("locale");
+    return (
+      requested === "en-XA" ||
+      window.sessionStorage.getItem("petad.locale") === "en-XA"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function hasAuthToken(): boolean {
   if (typeof window === "undefined") return false;
 
@@ -80,7 +95,8 @@ export function LanguageProvider({
   // browser's own UI pick up the chosen language/direction.
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.documentElement.lang = locale;
+    // Keep the pseudo-locale marker when the layout stress test is active.
+    document.documentElement.lang = isPseudoLocaleActive() ? "en-XA" : locale;
     document.documentElement.dir = dir;
   }, [locale, dir]);
 

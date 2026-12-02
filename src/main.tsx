@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { en } from 'zod/locales'
-import { activeLocale, localise } from './i18n'
+import { activeLocale, localise, LanguageProvider } from './i18n'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -8,7 +8,6 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './lib/query-client'
 import { ToastProvider } from './components/toast/ToastProvider'
 import { ThemeProvider } from './components/theme-provider'
-import { LanguageProvider } from './i18n'
 import { NotificationSocketProvider } from './context/NotificationSocketContext'
 import { initAnalytics } from './lib/analytics'
 import './index.css'
@@ -16,7 +15,6 @@ import App from './App.tsx'
 import { loadEnv } from './lib/env'
 import { FeatureFlagProvider } from './components/FeatureFlagProvider'
 import { useFlag } from './hooks/useFlag'
-import './i18n'
 import { MaintenanceRedirect } from './components/MaintenanceRedirect'
 import { NetworkStatusBanner } from './components/NetworkStatusBanner'
 import { logger } from './lib/logger'
@@ -128,18 +126,11 @@ async function bootstrap() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
-          <ThemeProvider defaultTheme="system" storageKey="petad-ui-theme">
-            <ToastProvider>
-              {/* Navbar's NotificationCentreDropdown consumes this context. */}
-              <NotificationSocketProvider>
-                <BrowserRouter> {/* 2. Wrap your App */}
-                  <App />
-                </BrowserRouter>
-              </NotificationSocketProvider>
-            </ToastProvider>
-          </ThemeProvider>
-        </LanguageProvider>
+        <FeatureFlagProvider>
+          <LanguageProvider>
+            <Application />
+          </LanguageProvider>
+        </FeatureFlagProvider>
       </QueryClientProvider>
     </StrictMode>,
   )

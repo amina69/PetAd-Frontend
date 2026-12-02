@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../lib/api-errors";
 import type { Document } from "../../../types/documents";
 import { documentService } from "../../../api/documentService";
-import { queryKeys } from "../../../lib/queryKeys";
 import { DocumentList } from "../components/DocumentList";
 import { deletionErrorMessage, isConflictError } from "../hooks/useDeleteDocument";
 
