@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Document } from "../../../../types/documents";
 import { DocumentList } from "../DocumentList";
 
@@ -22,14 +22,36 @@ const rejected: Document = {
   rejectionReason: "Photo is blurry",
 };
 
-describe("DocumentList", () => {
-  it("shows the rejection reason and a Replace action", async () => {
-    const onReplace = vi.fn();
-    const user = userEvent.setup();
-    render(<DocumentList documents={[rejected]} onReplace={onReplace} />);
+const verified: Document = {
+  ...rejected,
+  id: "doc-verified",
+  fileName: "proof-of-address.pdf",
+  verificationStatus: "VERIFIED",
+  rejectionReason: null,
+};
 
-    expect(screen.getByTestId("rejection-reason-doc-rejected")).toHaveTextContent("Photo is blurry");
-    await user.click(screen.getByRole("button", { name: "Replace" }));
-    expect(onReplace).toHaveBeenCalledWith(rejected);
+function renderList(documents: Document[]) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <DocumentList documents={documents} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("DocumentList", () => {
+  it("shows the rejection reason and a Replace action for rejected documents", () => {
+    renderList([rejected]);
+
+    expect(screen.getByTestId("rejection-reason-doc-rejected")).toHaveTextContent(
+      "Photo is blurry",
+    );
+    expect(screen.getByRole("button", { name: "Replace document doc-rejected" })).toBeInTheDocument();
+  });
+
+  it("does not show a rejection reason for verified documents", () => {
+    renderList([verified]);
+
+    expect(screen.queryByTestId("rejection-reason-doc-verified")).not.toBeInTheDocument();
   });
 });

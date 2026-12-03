@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import ErrorPage from "../../pages/ErrorPage";
 import { reportError } from "../../lib/analytics";
@@ -20,8 +20,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { error };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    reportError(error, info.componentStack);
+  componentDidCatch(error: Error): void {
+    // `reportError` is a no-op unless analytics are enabled.
+    reportError(error);
   }
 
   handleRetry = (): void => {
