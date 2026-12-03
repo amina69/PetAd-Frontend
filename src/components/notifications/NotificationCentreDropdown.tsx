@@ -83,6 +83,12 @@ export function NotificationCentreDropdown({
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const showUnreadDot = hasUnread || unreadCount > 0;
 
+  useEffect(() => {
+    if (notifications.length > 0) {
+      recordNotificationFirstRender();
+    }
+  }, [notifications.length]);
+
 
   /**
    * The bell panel is a popover: the primitive owns outside-click dismissal,
