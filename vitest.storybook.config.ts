@@ -7,11 +7,28 @@ import viteConfig from "./vite.config";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Every dependency the preview and stories pull in has to be pre-bundled. If Vite
+// discovers one mid-run it reloads the page and aborts the test file that is
+// currently executing, which shows up in CI as "Vitest failed to find the
+// runner" / "Vite unexpectedly reloaded a test".
+const optimizedDeps = [
+  "react",
+  "react-dom",
+  "react/jsx-dev-runtime",
+  "react-router-dom",
+  "@tanstack/react-query",
+  "zod",
+  "zod/locales",
+  "i18next",
+  "react-i18next",
+  "@stellar/freighter-api",
+];
+
 export default mergeConfig(
   { ...viteConfig, test: undefined },
   defineConfig({
     optimizeDeps: {
-      include: ["react", "react-dom", "react/jsx-dev-runtime"],
+      include: optimizedDeps,
     },
     plugins: [
       storybookTest({
@@ -29,7 +46,7 @@ export default mergeConfig(
       deps: {
         optimizer: {
           web: {
-            include: ["react", "react-dom", "react/jsx-dev-runtime"],
+            include: optimizedDeps,
           },
         },
       },
