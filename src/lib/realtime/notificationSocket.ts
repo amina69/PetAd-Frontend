@@ -396,6 +396,9 @@ export class NotificationSocketManager {
     }
 
     this.setState("reconnecting");
+    // Fired on every scheduled retry, including consecutive ones where the
+    // state stays "reconnecting", so listeners can track `attempts`.
+    this.emit("reconnect", {});
     const delay = this.computeBackoffDelay(this.attempts);
     this.reconnectTimer = this.setTimeoutFn(() => {
       this.reconnectTimer = null;
