@@ -13,6 +13,7 @@ import { PwaUpdatePrompt } from './components/pwa/PwaUpdatePrompt'
 import { initAnalytics } from './lib/analytics'
 import './index.css'
 import App from './App.tsx'
+import { AppErrorBoundary } from './components/common/ErrorBoundary'
 import { loadEnv } from './lib/env'
 import { FeatureFlagProvider } from './components/FeatureFlagProvider'
 import { useFlag } from './hooks/useFlag'
@@ -148,7 +149,9 @@ function Application() {
           <BrowserRouter>
             <NetworkStatusBanner />
             <MaintenanceRedirect />
-            <App />
+            <AppErrorBoundary>
+              <App />
+            </AppErrorBoundary>
           </BrowserRouter>
         </NotificationSocketProvider>
       </ToastProvider>
