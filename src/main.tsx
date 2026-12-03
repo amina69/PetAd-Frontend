@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { en } from 'zod/locales'
-import { activeLocale, localise } from './i18n'
+import { activeLocale, localise, LanguageProvider } from './i18n'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -16,7 +16,6 @@ import App from './App.tsx'
 import { loadEnv } from './lib/env'
 import { FeatureFlagProvider } from './components/FeatureFlagProvider'
 import { useFlag } from './hooks/useFlag'
-import './i18n'
 import { MaintenanceRedirect } from './components/MaintenanceRedirect'
 import { NetworkStatusBanner } from './components/NetworkStatusBanner'
 import { logger } from './lib/logger'
@@ -129,7 +128,9 @@ async function bootstrap() {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <FeatureFlagProvider>
-          <Application />
+          <LanguageProvider>
+            <Application />
+          </LanguageProvider>
         </FeatureFlagProvider>
       </QueryClientProvider>
     </StrictMode>,

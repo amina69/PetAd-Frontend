@@ -34,7 +34,9 @@ export function ReplaceDocumentButton({
     setError(null);
     try {
       await documentService.replaceDocument(documentId, { file, type: documentType });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.documents.list() });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.documents.list(),
+      });
     } catch (caught) {
       setError(
         caught instanceof ApiError

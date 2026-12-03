@@ -124,3 +124,27 @@ export function t<N extends keyof typeof messages>(
 }
 
 export default i18n;
+
+/*
+ * Locale layer used by the language switcher and locale-aware formatters.
+ * It lives alongside the i18next instance above so both APIs share the same
+ * module entry point.
+ */
+export {
+  DEFAULT_LOCALE,
+  LOCALES,
+  LOCALE_STORAGE_KEY,
+  detectBrowserLocale,
+  detectInitialLocale,
+  getLocaleMeta,
+  getTextDirection,
+  isLocaleCode,
+  normalizeLocale,
+  readStoredLocale,
+  writeStoredLocale,
+} from "./locales";
+export type { LocaleCode, TextDirection } from "./locales";
+export { LanguageProvider, useLocale } from "./LanguageProvider";
+export type { LocaleContextValue } from "./LanguageProvider";
+export { translations, translate } from "./translations";
+export type { TranslationKey } from "./translations";

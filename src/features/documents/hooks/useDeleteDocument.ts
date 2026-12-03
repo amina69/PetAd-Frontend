@@ -38,9 +38,7 @@ export function useDeleteDocument() {
       queryClient.setQueriesData<Document[]>(
         { queryKey: queryKeys.documents.list() },
         (current) =>
-          Array.isArray(current)
-            ? current.filter((doc) => doc.id !== documentId)
-            : current,
+        Array.isArray(current) ? current.filter((doc) => doc.id !== documentId) : current,
       );
       return { previous };
     },
@@ -50,7 +48,9 @@ export function useDeleteDocument() {
       });
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.documents.list() });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.documents.list(),
+      });
     },
   });
 }

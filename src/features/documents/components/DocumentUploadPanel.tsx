@@ -48,7 +48,9 @@ export function DocumentUploadPanel() {
       });
       setFile(null);
       setProgress(100);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.documents.list() });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.documents.list(),
+      });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "ABORTED") {
         setCancelled(true);

@@ -9,19 +9,19 @@ import { ThemeToggle } from "../theme-toggle";
 import { FreighterWalletButton } from "../wallet/FreighterWalletButton";
 import { Flag } from "../Flag";
 import { useFlag } from "../../hooks/useFlag";
-import { useTranslation } from "react-i18next";
-import i18n from "../../i18n";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
+import { useLocale, type TranslationKey } from "../../i18n";
 
 const baseNavLinks = [
-  { label: "Home", path: "/home", icon: House },
-  { label: "Interests", path: "/interests", icon: Eye },
-  { label: "Listings", path: "/listings", icon: List },
-  { label: "Saved searches", path: "/saved-searches", icon: Bookmark },
-  { label: "Messages", path: "/messages", icon: MessageCircle },
-];
+  { labelKey: "nav.home", path: "/home", icon: House },
+  { labelKey: "nav.interests", path: "/interests", icon: Eye },
+  { labelKey: "nav.listings", path: "/listings", icon: List },
+  { labelKey: "nav.savedSearches", path: "/saved-searches", icon: Bookmark },
+  { labelKey: "nav.messages", path: "/messages", icon: MessageCircle },
+] satisfies { labelKey: TranslationKey; path: string; icon: typeof House }[];
 
 type NavLink = {
-  label: string;
+  labelKey: TranslationKey;
   path: string;
   icon: typeof House;
   hasBadge?: boolean;
@@ -31,15 +31,7 @@ export function Navbar() {
   const location = useLocation();
   const { canApprove, isAdmin } = useRoleGuard();
   const messagingEnabled = useFlag("messaging");
-  const { t } = useTranslation();
-
-  function getNavLabel(link: NavLink): string {
-    if (link.path === "/home") return t("navigation.home");
-    if (link.path === "/interests") return t("navigation.interests");
-    if (link.path === "/listings") return t("navigation.listings");
-    if (link.path === "/messages") return t("navigation.messages");
-    return link.label;
-  }
+  const { t } = useLocale();
 
   const navLinks: NavLink[] = [
     ...baseNavLinks.filter(
@@ -48,7 +40,7 @@ export function Navbar() {
     ...(isAdmin
       ? [
           {
-            label: "Applications",
+            labelKey: "nav.applications" as const,
             path: "/admin/applications",
             icon: ClipboardList,
           },
@@ -57,7 +49,7 @@ export function Navbar() {
     ...(canApprove
       ? [
           {
-            label: "Approvals",
+            labelKey: "nav.approvals" as const,
             path: isAdmin ? "/admin/approvals" : "/shelter/approvals",
             icon: ClipboardList,
             hasBadge: true,
@@ -96,7 +88,7 @@ export function Navbar() {
             >
               <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
               <span className="inline-flex items-center gap-2">
-                {getNavLabel(link)}
+                {t(link.labelKey)}
                 {link.hasBadge ? <PendingApprovalBadge /> : null}
               </span>
             </Link>
@@ -105,19 +97,7 @@ export function Navbar() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-        <label className="sr-only" htmlFor="language-select">
-          {t("language")}
-        </label>
-        <select
-          id="language-select"
-          aria-label={t("language")}
-          value={i18n.resolvedLanguage ?? "en"}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-          className="rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-gray-700"
-        >
-          <option value="en">English</option>
-          <option value="es">Español</option>
-        </select>
+        <LanguageSwitcher hideLabel />
 
         <Link
           to="/favourites"
