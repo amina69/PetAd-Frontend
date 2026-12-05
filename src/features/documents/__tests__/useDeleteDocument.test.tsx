@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { queryKeys } from "../../../lib/queryKeys";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../lib/api-errors";
@@ -6,7 +7,6 @@ import type { Document } from "../../../types/documents";
 import { documentService } from "../../../api/documentService";
 import { DocumentList } from "../components/DocumentList";
 import { deletionErrorMessage, isConflictError } from "../hooks/useDeleteDocument";
-import { queryKeys } from "../../../lib/queryKeys";
 
 vi.mock("../../../api/documentService", () => ({
   documentService: {

@@ -11,16 +11,23 @@ export interface PerfDevOverlayProps {
   forceVisible?: boolean;
 }
 
+function isOverlayFlagSet(): boolean {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return false;
+    return (
+      window.localStorage.getItem("perf_overlay") === "true" ||
+      window.localStorage.getItem("petad:perf") === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function PerfDevOverlay({ forceVisible = false }: PerfDevOverlayProps) {
   const [measures, setMeasures] = useState<PerfMeasureRecord[]>(() => getPerfMeasures());
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const isEnabled =
-    forceVisible ||
-    import.meta.env.DEV ||
-    (typeof window !== "undefined" &&
-      (window.localStorage.getItem("perf_overlay") === "true" ||
-        window.localStorage.getItem("petad:perf") === "true"));
+  const isEnabled = forceVisible || import.meta.env.DEV || isOverlayFlagSet();
 
   useEffect(() => {
     if (!isEnabled) return;

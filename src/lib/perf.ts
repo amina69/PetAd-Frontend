@@ -38,6 +38,7 @@ let recordedMeasures: PerfMeasureRecord[] = [];
 const listeners = new Set<PerfListener>();
 let hasRecordedNotificationFirstRender = false;
 let notificationRenderStartMarked = false;
+let notificationRenderStartTime: number | undefined;
 
 function hasPerf(): boolean {
   return typeof performance !== "undefined";
@@ -158,8 +159,11 @@ export function startPerfMeasure(
   const startTime = hasPerf() ? performance.now() : Date.now();
 
   recordMark(startMark);
+  let ended = false;
 
   return (props?: Record<string, unknown>) => {
+    if (ended) return 0;
+    ended = true;
     recordMark(endMark);
     return recordMeasure(name, startMark, endMark, props, startTime);
   };
@@ -203,6 +207,7 @@ export function measureSync<T>(
 export function markNotificationRenderStart(): void {
   if (notificationRenderStartMarked) return;
   notificationRenderStartMarked = true;
+  notificationRenderStartTime = hasPerf() ? performance.now() : Date.now();
   recordMark(`${PERF_MEASURES.NOTIFICATION_FIRST_RENDER}:start`);
 }
 
@@ -225,11 +230,12 @@ export function recordNotificationFirstRender(props?: Record<string, unknown>): 
 
   if (!notificationRenderStartMarked) {
     // If start wasn't explicitly called, record mark at navigation start or early
+    notificationRenderStartTime = hasPerf() ? performance.now() : Date.now();
     recordMark(startMark);
   }
   recordMark(endMark);
 
-  return recordMeasure(name, startMark, endMark, props);
+  return recordMeasure(name, startMark, endMark, props, notificationRenderStartTime);
 }
 
 /** Returns the list of all recorded performance measures (for Dev Overlay). */
@@ -258,5 +264,6 @@ export function __resetPerfForTests(): void {
   listeners.clear();
   hasRecordedNotificationFirstRender = false;
   notificationRenderStartMarked = false;
+  notificationRenderStartTime = undefined;
   clearPerfMeasures();
 }

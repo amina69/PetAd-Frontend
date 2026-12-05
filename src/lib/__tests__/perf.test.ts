@@ -76,6 +76,13 @@ describe("perf module", () => {
       const entries = performance.getEntriesByName("document:upload");
       expect(entries.length).toBeGreaterThan(0);
     });
+
+    it("makes the returned end callback idempotent", () => {
+      const end = startPerfMeasure(PERF_MEASURES.ADOPTION_SUBMIT);
+      end();
+      end();
+      expect(getPerfMeasures()).toHaveLength(1);
+    });
   });
 
   describe("analytics sink integration (consent-gated)", () => {

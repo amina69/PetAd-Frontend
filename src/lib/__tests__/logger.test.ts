@@ -48,6 +48,22 @@ describe("logger", () => {
     expect(debug).toHaveBeenCalledWith("visible");
   });
 
+  it("emits debug in staging when localStorage flag is set, and suppresses when unset", () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("MODE", "staging");
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+
+    logger.debug("hidden without flag");
+    expect(debug).not.toHaveBeenCalled();
+
+    localStorage.setItem("debug", "true");
+    logger.api.debug("visible in staging");
+    expect(debug).toHaveBeenCalledWith("[api]", "visible in staging");
+
+    localStorage.setItem("debug", "false");
+    expect(isDebugEnabled("api")).toBe(false);
+  });
+
   it("still emits warn and error in production, scrubbed", () => {
     vi.stubEnv("PROD", true);
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);

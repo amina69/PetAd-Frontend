@@ -15,7 +15,12 @@ export type LogLevel = "debug" | "info" | "warn" | "error";
 export type KnownNamespace = "api" | "realtime" | "auth";
 
 // Read at call time so tests can toggle it via `vi.stubEnv`.
-export const isProd = (): boolean => Boolean(import.meta.env.PROD);
+export const isStaging = (): boolean =>
+  import.meta.env.MODE === "staging" ||
+  import.meta.env.VITE_APP_ENV === "staging";
+
+export const isProd = (): boolean =>
+  Boolean(import.meta.env.PROD) && !isStaging();
 
 /**
  * Checks whether debug logging is enabled for the given namespace or globally.
@@ -27,12 +32,13 @@ export function isDebugEnabled(namespace?: string): boolean {
   try {
     if (typeof window === "undefined" || !window.localStorage) return false;
     const flag =
-      window.localStorage.getItem("debug") ??
-      window.localStorage.getItem("petad:debug") ??
+      window.localStorage.getItem("debug") ||
+      window.localStorage.getItem("petad:debug") ||
       window.localStorage.getItem("petad_debug");
 
     if (!flag) return false;
     const trimmed = flag.trim();
+    if (trimmed === "false" || trimmed === "0" || trimmed === "off") return false;
     if (trimmed === "true" || trimmed === "1" || trimmed === "*") return true;
     if (!namespace) return false;
 

@@ -4,6 +4,7 @@ import { documentService } from "../../api/documentService";
 import { FileUploadZone } from "../ui/FileUploadZone";
 import { ApiError, ValidationApiError } from "../../lib/api-errors";
 import { queryKeys } from "../../lib/queryKeys";
+import { PERF_MEASURES, startPerfMeasure } from "../../lib/perf";
 
 interface DocumentUploadModalProps {
     isOpen: boolean;
@@ -65,6 +66,8 @@ export function DocumentUploadModal({
             return;
         }
 
+        const endPerf = startPerfMeasure(PERF_MEASURES.DOCUMENT_UPLOAD);
+        let uploadSucceeded = false;
         setIsUploading(true);
         setErrorMsg(null);
         setProgress(0);
@@ -84,6 +87,7 @@ export function DocumentUploadModal({
                 // On success
                 await queryClient.invalidateQueries({ queryKey: queryKeys.documents.list() });
             }
+            uploadSucceeded = true;
             resetState();
             onClose();
         } catch (error) {
@@ -97,6 +101,8 @@ export function DocumentUploadModal({
             } else {
                 setErrorMsg("An unexpected error occurred during upload.");
             }
+        } finally {
+            endPerf({ success: uploadSucceeded });
         }
     };
 
