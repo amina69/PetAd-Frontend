@@ -51,6 +51,8 @@ export function DocumentRow({
   });
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
     if (document.onChainVerified !== null) {
       setIsVerifying(false);
       return;
