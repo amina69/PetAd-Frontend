@@ -46,6 +46,10 @@ const AdoptionStatusPage = lazy(() => import("./pages/AdoptionStatusPage"));
 const ModalPreview = lazy(() => import("./pages/ModalPreview"));
 const StatusPollingDemo = lazy(() => import("./pages/StatusPollingDemo"));
 const CustodyTimelinePage = lazy(() => import("./pages/CustodyTimelinePage"));
+const CustodyRequestPage = lazy(() => import("./pages/CustodyRequestPage"));
+const CustodyDashboardPage = lazy(() =>
+  import("./pages/CustodyDashboardPage"),
+);
 const AdminApprovalQueuePage = lazy(() => import("./pages/AdminApprovalQueuePage"));
 const ApprovalListPage = lazy(() => import("./pages/ApprovalListPage"));
 const AdminDisputeListPage = lazy(() => import("./pages/AdminDisputeListPage"));
@@ -197,6 +201,11 @@ function App() {
               path="/custody/:custodyId/timeline"
               element={<CustodyTimelinePage />}
             />
+            <Route
+              path="/pets/:petId/custody/new"
+              element={<CustodyRequestPage />}
+            />
+            <Route path="/custody" element={<CustodyDashboardPage />} />
             <Route path="/preview-modal" element={<ModalPreview />} />
             <Route
               path="/adoption-completion-demo"

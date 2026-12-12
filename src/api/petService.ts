@@ -1,8 +1,10 @@
 import { apiClient } from "../lib/api-client";
-import type { Pet } from "../types/pet";
+import type { Pet, PetSummary } from "../types/pet";
 
 export const petService = {
-  getPet: async (id: string): Promise<unknown> => apiClient.get(`/listings/${id}`),
+  async getPet(petId: string): Promise<PetSummary> {
+    return apiClient.get<PetSummary>(`/pets/${encodeURIComponent(petId)}`);
+  },
   searchPets: async (query: string): Promise<Pet[]> => {
     const search = new URLSearchParams({ search: query });
     const response = await apiClient.get<{ data: Pet[] }>(`/listings?${search.toString()}`);

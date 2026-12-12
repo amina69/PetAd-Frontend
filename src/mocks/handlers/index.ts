@@ -8,6 +8,7 @@ import { adoptionHandlers } from "./adoption";
 import { custodyHandlers } from "./custody";
 import { authHandlers } from "./auth";
 import { listingsHandlers } from "./listings";
+import { petHandlers } from "./pets";
 import { messageHandlers } from "./messages";
 import { flagHandlers } from "./flags";
 
@@ -26,6 +27,7 @@ export const handlers = [
 	...adoptionHandlers,
 	...custodyHandlers,
 	...listingsHandlers,
+	...petHandlers,
 	...messageHandlers,
 	...flagHandlers,
 ];

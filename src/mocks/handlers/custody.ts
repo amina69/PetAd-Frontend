@@ -1,58 +1,217 @@
 import { http, HttpResponse, delay } from "msw";
-import type { CustodyDetails } from "../../types/adoption";
+import type { CustodyArrangement, CustodyStatus } from "../../features/custody/types";
+import { eachDate } from "../../lib/dateOnly";
 
-const MOCK_CUSTODY_DETAILS: Record<string, CustodyDetails> = {
-  "custody-1": {
+const arrangements: CustodyArrangement[] = [
+  {
     id: "custody-1",
-    status: "ACTIVE",
     petId: "pet-1",
-    custodianId: "user-1",
     ownerId: "user-2",
-    startDate: "2026-03-25T10:00:00Z",
-    endDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-    createdAt: "2026-03-25T10:00:00Z",
-    updatedAt: "2026-03-25T10:10:00Z",
+    caretakerId: "user-1",
+    startDate: "2026-03-25",
+    endDate: "2026-04-25",
+    status: "active",
+    notes: null,
+    escrowStatus: "FUNDED",
+    escrowId: "escrow-001",
+    petName: "Buddy",
+    ownerName: "Sam Smith",
+    caretakerName: "Alex Doe",
   },
-  // Referenced by the Caretaker dashboard's arrangement widgets so their
-  // "Timeline" drill-down links resolve offline.
-  "custody-2": {
+  {
     id: "custody-2",
-    status: "ACTIVE",
     petId: "pet-2",
-    custodianId: "user-1",
-    ownerId: "user-4",
-    startDate: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    endDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
-    createdAt: "2026-06-01T09:00:00Z",
-    updatedAt: "2026-06-01T09:05:00Z",
+    ownerId: "user-1",
+    caretakerId: "user-3",
+    startDate: "2026-06-01",
+    endDate: "2026-06-14",
+    status: "requested",
+    notes: "Travelling for work",
+    escrowStatus: null,
+    escrowId: null,
+    petName: "Luna",
+    ownerName: "Alex Doe",
+    caretakerName: "Robin Fox",
   },
-  "custody-3": {
+  {
     id: "custody-3",
-    status: "EXPIRING_SOON",
     petId: "pet-3",
-    custodianId: "user-1",
-    ownerId: "user-5",
-    startDate: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString(),
-    endDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    createdAt: "2026-05-20T09:00:00Z",
-    updatedAt: "2026-05-20T09:05:00Z",
+    ownerId: "user-1",
+    caretakerId: "user-4",
+    startDate: "2026-01-05",
+    endDate: "2026-01-19",
+    status: "completed",
+    notes: null,
+    escrowStatus: "RELEASED",
+    escrowId: "escrow-003",
+    petName: "Milo",
+    ownerName: "Alex Doe",
+    caretakerName: "Jamie Ray",
   },
-};
+];
+
+const DEFAULT_PAGE_SIZE = 20;
+
+function serialize(arrangement: CustodyArrangement) {
+  return {
+    ...arrangement,
+    custodianId: arrangement.caretakerId,
+    createdAt: `${arrangement.startDate}T10:00:00.000Z`,
+    updatedAt: `${arrangement.startDate}T10:00:00.000Z`,
+  };
+}
+
+function findArrangement(id: string): CustodyArrangement | undefined {
+  return arrangements.find((arrangement) => arrangement.id === id);
+}
 
 export const custodyHandlers = [
+  // GET /api/custody/availability — the days a pet is already booked for.
+  //
+  // Registered before the `:id` route so that the literal path wins over the
+  // parameterised one.
+  http.get("*/api/custody/availability", async ({ request }) => {
+    await delay(100);
+    const url = new URL(request.url);
+    const petId = url.searchParams.get("petId");
+
+    const booked = arrangements.filter(
+      (arrangement) =>
+        arrangement.petId === petId &&
+        arrangement.status !== "cancelled" &&
+        arrangement.status !== "completed",
+    );
+
+    const unavailableDates = booked.flatMap((arrangement) =>
+      eachDate(arrangement.startDate, arrangement.endDate),
+    );
+
+    return HttpResponse.json({ unavailableDates: [...new Set(unavailableDates)] });
+  }),
+
+  // GET /api/custody — paginated list of custody arrangements.
+  http.get("*/api/custody", async ({ request }) => {
+    await delay(100);
+    const url = new URL(request.url);
+    // The status filter accepts a single status or a comma-separated list.
+    const statuses = (url.searchParams.get("status") ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean) as CustodyStatus[];
+    const petId = url.searchParams.get("petId");
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const limit = Number(url.searchParams.get("limit") ?? DEFAULT_PAGE_SIZE);
+
+    const filtered = arrangements.filter((arrangement) => {
+      if (statuses.length > 0 && !statuses.includes(arrangement.status)) {
+        return false;
+      }
+      if (petId && arrangement.petId !== petId) return false;
+      return true;
+    });
+
+    const start = (page - 1) * limit;
+
+    return HttpResponse.json({
+      data: filtered.slice(start, start + limit).map(serialize),
+      total: filtered.length,
+      page,
+      limit,
+    });
+  }),
+
+  // GET /api/custody/:id — a single custody arrangement.
   http.get("*/api/custody/:id", async ({ params }) => {
     await delay(100);
-    const id = String(params.id);
-    const record = MOCK_CUSTODY_DETAILS[id];
+    const arrangement = findArrangement(String(params.id));
 
-    if (record) {
-      return HttpResponse.json(record);
+    if (!arrangement) {
+      return HttpResponse.json(
+        { error: "Custody not found" },
+        { status: 404 }
+      );
     }
-    
-    return HttpResponse.json(
-      { error: "Custody not found" },
-      { status: 404 }
-    );
+
+    return HttpResponse.json(serialize(arrangement));
+  }),
+
+  // POST /api/custody — request a new custody arrangement.
+  http.post("*/api/custody", async ({ request }) => {
+    await delay(100);
+    const body = (await request.json()) as {
+      petId?: string;
+      caretakerId?: string;
+      startDate?: string;
+      endDate?: string;
+      notes?: string;
+    };
+
+    if (!body.petId || !body.caretakerId || !body.startDate || !body.endDate) {
+      return HttpResponse.json(
+        { message: "petId, caretakerId, startDate and endDate are required" },
+        { status: 400 }
+      );
+    }
+
+    const created: CustodyArrangement = {
+      id: `custody-${arrangements.length + 1}`,
+      petId: body.petId,
+      ownerId: "user-1",
+      caretakerId: body.caretakerId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      status: "requested",
+      notes: body.notes ?? null,
+      escrowStatus: null,
+      escrowId: null,
+    };
+
+    arrangements.push(created);
+
+    return HttpResponse.json(serialize(created), { status: 201 });
+  }),
+
+  // PATCH /api/custody/:id/extend — move the end date of an arrangement.
+  http.patch("*/api/custody/:id/extend", async ({ params, request }) => {
+    await delay(100);
+    const arrangement = findArrangement(String(params.id));
+
+    if (!arrangement) {
+      return HttpResponse.json(
+        { message: "Custody not found" },
+        { status: 404 }
+      );
+    }
+
+    const body = (await request.json()) as { endDate?: string };
+
+    if (!body.endDate) {
+      return HttpResponse.json(
+        { message: "endDate is required" },
+        { status: 400 }
+      );
+    }
+
+    arrangement.endDate = body.endDate;
+
+    return HttpResponse.json(serialize(arrangement));
+  }),
+
+  // POST /api/custody/:id/end — end an arrangement early.
+  http.post("*/api/custody/:id/end", async ({ params }) => {
+    await delay(100);
+    const arrangement = findArrangement(String(params.id));
+
+    if (!arrangement) {
+      return HttpResponse.json(
+        { message: "Custody not found" },
+        { status: 404 }
+      );
+    }
+
+    arrangement.status = "completed";
+
+    return HttpResponse.json(serialize(arrangement));
   }),
 
   http.get("*/api/custody/:id/timeline", async () => {
