@@ -10,6 +10,9 @@ import { AuthGateProvider } from "./context/AuthGateContext";
 import { AdminRouteGuard } from "./features/admin/components/AdminRouteGuard";
 import { PerfDevOverlay } from "./components/dev";
 import ListingsPage from "./pages/ListingsPage";
+import { PrivacyPage } from "./pages/legal/PrivacyPage";
+import { TermsPage } from "./pages/legal/TermsPage";
+import { CookiesPage } from "./pages/legal/CookiesPage";
 import { Flag } from "./components/Flag";
 import MaintenancePage from "./pages/MaintenancePage";
 import { useInstallPrompt } from "./hooks/useInstallPrompt";
@@ -218,6 +221,11 @@ function App() {
         </Route>
 
         <Route path="/403" element={<ForbiddenPage />} />
+
+        {/* ── Legal pages ───────────────────────────────────────────────────── */}
+        <Route path="/legal/terms" element={<TermsPage />} />
+        <Route path="/legal/privacy" element={<PrivacyPage />} />
+        <Route path="/legal/cookies" element={<CookiesPage />} />
 
         {/* ── Catch-all ─────────────────────────────────────────────────── */}
         <Route path="*" element={<Navigate to="/home" replace />} />
