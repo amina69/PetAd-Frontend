@@ -10,6 +10,7 @@ import { authHandlers } from "./auth";
 import { listingsHandlers } from "./listings";
 import { messageHandlers } from "./messages";
 import { flagHandlers } from "./flags";
+import { profileHandlers } from "./profile";
 
 /**
  * All MSW request handlers, combined from every domain module.
@@ -28,4 +29,5 @@ export const handlers = [
 	...listingsHandlers,
 	...messageHandlers,
 	...flagHandlers,
+	...profileHandlers,
 ];
