@@ -60,6 +60,13 @@ export const queryKeys = {
 		list: () => ["pets"] as const,
 		detail: (id: string) => ["pets", id] as const,
 		search: (query: string) => ["pets", "search", query] as const,
+		recommended: (petId?: string, limit?: number) =>
+			[
+				"pets",
+				"recommended",
+				petId ?? "all",
+				limit ?? "default",
+			] as const,
 	},
 	timeline: {
 		detail: (adoptionId: string) => ["timeline", adoptionId] as const,

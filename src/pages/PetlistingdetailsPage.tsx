@@ -6,6 +6,7 @@ import dog1Image from "../assets/dog_1.png";
 import goldenRetriever from "../assets/golden_retriever.png";
 import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { SharePetButton } from "../components/ui/SharePetButton";
+import { RecommendedPets } from "../components/recommendations/RecommendedPets";
 
 
 interface PetListing {
@@ -501,6 +502,8 @@ export default function PetListingDetailsPage() {
 
         </div>
       </div>
+
+      <RecommendedPets petId={pet.id} surface="pet_detail" />
     </>
   );
 }

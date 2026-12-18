@@ -21,3 +21,16 @@ export interface PetAvailabilityEvent {
   timestamp: string;
   
 }
+
+export type RecommendationSurface = "dashboard" | "pet_detail" | "petDetail";
+
+export interface RecommendedPet {
+  id: string;
+  name: string;
+  species: string;
+  category: string;
+  breed: string;
+  age: string;
+  location: string;
+  imageUrl: string;
+}

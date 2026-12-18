@@ -31,6 +31,7 @@ export const EVENT_ALLOW_LIST = {
   notification_opened: ["type"],
   custom_timing: ["name", "duration", "flow"],
   performance_measure: ["name", "duration"],
+  recommendation_clicked: ["petCategory", "surface"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type AnalyticsEvent = keyof typeof EVENT_ALLOW_LIST;
