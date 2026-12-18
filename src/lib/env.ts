@@ -33,6 +33,48 @@ const optionalUrl = z
 		}
 	});
 
+const webSocketUrl = z
+	.string()
+	.optional()
+	.superRefine((value, ctx) => {
+		if (value === undefined || value === "") return;
+		let parsed: URL;
+		try {
+			parsed = new URL(value);
+		} catch {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "must be a valid ws:// or wss:// URL",
+			});
+			return;
+		}
+		if (parsed.protocol !== "ws:" && parsed.protocol !== "wss:") {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "must use ws:// or wss://",
+			});
+		}
+	});
+
+const positiveIntegerString = z
+	.string()
+	.optional()
+	.superRefine((value, ctx) => {
+		if (value === undefined || value === "") return;
+		const trimmed = value.trim();
+		const parsed = Number(trimmed);
+		if (
+			!/^\d+$/.test(trimmed) ||
+			!Number.isSafeInteger(parsed) ||
+			parsed <= 0
+		) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "must be a positive whole number of milliseconds",
+			});
+		}
+	});
+
 const urlOrAppPath = z
 	.string()
 	.optional()
@@ -54,12 +96,17 @@ const envSchema = z.object({
 	VITE_API_URL: urlOrAppPath,
 	// Optional public status page linked from the degraded-mode banner.
 	VITE_STATUS_PAGE_URL: urlOrAppPath,
+	VITE_WEBSOCKET_URL: webSocketUrl,
+	VITE_MESSAGES_WEBSOCKET_URL: webSocketUrl,
+	VITE_ANALYTICS_ENDPOINT: urlOrAppPath,
 	VITE_MSW: booleanString,
+	VITE_MSW_NOTIFY_INTERVAL_MS: positiveIntegerString,
 	VITE_ENABLE_ANALYTICS: booleanString,
 	VITE_FLAG_DARK_MODE: booleanString,
 	VITE_FLAG_PUSH_NOTIFICATIONS: booleanString,
 	VITE_FLAG_MESSAGING: booleanString,
 	VITE_APP_NAME: z.string().optional(),
+	VITE_APP_ENV: z.string().optional(),
 	VITE_STELLAR_NETWORK: z
 		.string()
 		.optional()
@@ -82,12 +129,17 @@ function readEnv(source: Record<string, string | boolean | undefined>): AppEnv {
 	const parsed = envSchema.safeParse({
 		VITE_API_URL: source.VITE_API_URL,
 		VITE_STATUS_PAGE_URL: source.VITE_STATUS_PAGE_URL,
+		VITE_WEBSOCKET_URL: source.VITE_WEBSOCKET_URL,
+		VITE_MESSAGES_WEBSOCKET_URL: source.VITE_MESSAGES_WEBSOCKET_URL,
+		VITE_ANALYTICS_ENDPOINT: source.VITE_ANALYTICS_ENDPOINT,
 		VITE_MSW: source.VITE_MSW,
+		VITE_MSW_NOTIFY_INTERVAL_MS: source.VITE_MSW_NOTIFY_INTERVAL_MS,
 		VITE_ENABLE_ANALYTICS: source.VITE_ENABLE_ANALYTICS,
 		VITE_FLAG_DARK_MODE: source.VITE_FLAG_DARK_MODE,
 		VITE_FLAG_PUSH_NOTIFICATIONS: source.VITE_FLAG_PUSH_NOTIFICATIONS,
 		VITE_FLAG_MESSAGING: source.VITE_FLAG_MESSAGING,
 		VITE_APP_NAME: source.VITE_APP_NAME,
+		VITE_APP_ENV: source.VITE_APP_ENV,
 		VITE_STELLAR_NETWORK: source.VITE_STELLAR_NETWORK,
 		VITE_STELLAR_PUBLIC_KEY: source.VITE_STELLAR_PUBLIC_KEY,
 		VITE_REALTIME_URL: source.VITE_REALTIME_URL,
