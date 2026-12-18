@@ -27,6 +27,8 @@ import type {
 } from "../features/approval/types/approval.types";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useDisputes } from "../hooks/useDisputes";
+import { useEmailVerification } from "../hooks/useEmailVerification";
+import { VerificationRequiredModal } from "../components/auth/VerificationRequiredModal";
 import type { Dispute } from "../types/dispute";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -443,6 +445,8 @@ export default function CaretakerDashboardPage() {
   const queryClient = useQueryClient();
   const [activeRequest, setActiveRequest] = useState<ApprovalItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verificationPrompt, setVerificationPrompt] = useState<string | null>(null);
+  const { isUnverified } = useEmailVerification();
 
   // ── Incoming custody requests awaiting action ──────────────────────────────
   const requestParams = useMemo(
@@ -543,16 +547,33 @@ export default function CaretakerDashboardPage() {
   const closeModal = useCallback(() => setActiveRequest(null), []);
 
   function handleDecision(payload: DecisionPayload) {
+    if (isUnverified) {
+      setActiveRequest(null);
+      setVerificationPrompt("review custody requests");
+      return;
+    }
     decisionMutation.mutate(payload, {
       onSuccess: () => setActiveRequest(null),
     });
   }
 
   function handleReviewNext() {
+    if (isUnverified) {
+      setVerificationPrompt("review custody requests");
+      return;
+    }
     const next = awaitingRequests[0];
     if (next) {
       setActiveRequest(next);
     }
+  }
+
+  function handleReviewRequest(item: ApprovalItem) {
+    if (isUnverified) {
+      setVerificationPrompt("review custody requests");
+      return;
+    }
+    setActiveRequest(item);
   }
 
   const decisionError = decisionMutation.isError
@@ -666,7 +687,7 @@ export default function CaretakerDashboardPage() {
                           type="button"
                           data-testid={`review-request-${item.id}`}
                           aria-label={`Review request for ${item.petName ?? "pet"}`}
-                          onClick={() => setActiveRequest(item)}
+                          onClick={() => handleReviewRequest(item)}
                           className="shrink-0 rounded-lg border border-[#E84D2A] px-3.5 py-1.5 text-[13px] font-semibold text-[#E84D2A] transition-colors hover:bg-[#FFF2E5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D2A] focus-visible:ring-offset-1"
                         >
                           Review
@@ -861,6 +882,12 @@ export default function CaretakerDashboardPage() {
           onClose={closeModal}
         />
       ) : null}
+
+      <VerificationRequiredModal
+        open={verificationPrompt !== null}
+        action={verificationPrompt ?? undefined}
+        onClose={() => setVerificationPrompt(null)}
+      />
     </div>
   );
 }

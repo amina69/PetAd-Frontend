@@ -25,6 +25,19 @@ export interface User {
   id: string;
   email: string;
   role: UserRole;
+  emailVerified?: boolean;
+}
+
+export interface ResendVerificationResponse {
+  message: string;
+}
+
+export interface VerifyEmailPayload {
+  token: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
 }
 
 // ─── Password Reset ───────────────────────────────────────────────────────

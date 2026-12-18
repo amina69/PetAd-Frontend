@@ -1,4 +1,5 @@
 import { apiClient } from "../../../lib/api-client";
+import { assertEmailVerified } from "../../../lib/emailVerification";
 import type { Conversation, Message, MessagesPage } from "../types/message";
 
 export const MESSAGES_PAGE_SIZE = 20;
@@ -44,6 +45,11 @@ export const messageService = {
   },
 
   sendMessage(conversationId: string, input: SendMessageInput): Promise<Message> {
+    try {
+      assertEmailVerified("send messages");
+    } catch (error) {
+      return Promise.reject(error);
+    }
     const path = `/conversations/${encodeURIComponent(conversationId)}/messages`;
 
     if (input.files && input.files.length > 0) {
