@@ -7,6 +7,11 @@ export interface Pet {
   status: string;
   interests: number;
   imageUrl: string;
+  location?: string;
+  category?: string;
+  size?: string;
+  temperament?: string;
+  fees?: string;
 }
 
 export type PetAvailability = "AVAILABLE" | "PENDING" | "IN_CUSTODY" | "ADOPTED";

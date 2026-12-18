@@ -5,8 +5,12 @@ import { Footer } from "./Footer";
 import ApprovalBanner from "./ApprovalBanner";
 import { GuestBanner } from "./GuestBanner";
 import { AuthGateModal } from "../auth/AuthGateModal";
+import { CompareTray } from "../../features/compare/components/CompareTray";
+import { useCompareList } from "../../features/compare/hooks/useCompareList";
 
 export function MainLayout({ children }: PropsWithChildren) {
+  const { count: compareCount } = useCompareList();
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100">
       <a
@@ -22,11 +26,17 @@ export function MainLayout({ children }: PropsWithChildren) {
 
       <Navbar />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`flex-1 outline-none ${compareCount > 0 ? "pb-24" : ""}`.trim()}
+      >
         {children ?? <Outlet />}
       </main>
 
       <Footer />
+
+      <CompareTray />
 
       {/* Auth-gate intercept modal — rendered at layout level so it overlays everything */}
       <AuthGateModal />
