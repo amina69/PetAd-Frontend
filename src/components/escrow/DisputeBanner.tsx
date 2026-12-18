@@ -2,6 +2,8 @@
 import { AlertTriangle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { StellarTxLink } from "../ui/StellarTxLink";
+import { useLocale } from "../../hooks/useLocale";
+import { formatDateTime } from "../../lib/date";
 
 export interface DisputeBannerProps {
   disputeId: string;
@@ -9,23 +11,15 @@ export interface DisputeBannerProps {
   escrowAccountId: string;
 }
 
-function formatRaisedAt(iso: string): string {
-  const date = new Date(iso);
-  if (isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export function DisputeBanner({
   disputeId,
   raisedAt,
   escrowAccountId,
 }: DisputeBannerProps) {
+  const { locale } = useLocale();
+  const raisedLabel = Number.isNaN(new Date(raisedAt).getTime())
+    ? raisedAt
+    : formatDateTime(raisedAt, locale);
   return (
     <div
       role="alert"
@@ -66,7 +60,7 @@ export function DisputeBanner({
                 className="mt-1 text-sm font-medium text-red-900"
                 data-testid="dispute-raised-at"
               >
-                {formatRaisedAt(raisedAt)}
+                {raisedLabel}
               </dd>
             </div>
             <div className="sm:col-span-2">

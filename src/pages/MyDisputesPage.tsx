@@ -5,6 +5,8 @@ import { EmptyState } from "../components/ui/emptyState";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { apiClient } from "../lib/api-client";
+import { useLocale } from "../hooks/useLocale";
+import { formatDate } from "../lib/date";
 import type { Dispute, DisputeListResponse, DisputeUser } from "../types/dispute";
 
 type DisputeWithOpponent = Dispute & { opponent?: DisputeUser };
@@ -26,6 +28,7 @@ function resolveOpponentName(dispute: DisputeWithOpponent): string {
 }
 
 export default function MyDisputesPage() {
+  const { locale } = useLocale();
   const navigate = useNavigate();
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [disputes, setDisputes] = useState<DisputeWithOpponent[]>([]);
@@ -162,11 +165,7 @@ export default function MyDisputesPage() {
                           {resolveOpponentName(dispute)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(dispute.createdAt).toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
+                          {formatDate(dispute.createdAt, locale)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
                           <DisputeStatusBadge status={dispute.status} />

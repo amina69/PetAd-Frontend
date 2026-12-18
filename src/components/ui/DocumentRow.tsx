@@ -8,6 +8,8 @@ import { DocumentExpiryBadge } from './DocumentExpiryBadge';
 import { DocumentReUploadFlow } from './DocumentReUploadFlow';
 import { documentService } from '../../api/documentService';
 import { logger } from "../../lib/logger";
+import { useLocale } from "../../hooks/useLocale";
+import { formatDate } from "../../lib/date";
 
 interface DocumentRowProps {
   document: Document;
@@ -81,6 +83,7 @@ export function DocumentRow({
     };
   }, [document.id, document.onChainVerified]);
 
+  const { locale } = useLocale();
   const canDelete =
     currentUserRole === 'ADMIN' || document.uploadedById === currentUserId;
 
@@ -89,11 +92,7 @@ export function DocumentRow({
   const isRejected = verificationResult.verified === false;
   const canReUpload = (isExpired || isRejected) && canDelete;
 
-  const uploadedDate = new Date(document.createdAt).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const uploadedDate = formatDate(document.createdAt, locale);
 
   function handleDeleteClick() {
     setConfirmingDelete(true);

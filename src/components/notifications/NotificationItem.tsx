@@ -2,6 +2,8 @@ import { Link2, AlertTriangle, CheckCircle, Clock, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationRouter } from '../../lib/notificationRouter';
 import type { Notification, NotificationType } from '../../types/notifications';
+import { useLocale } from '../../hooks/useLocale';
+import { formatDateTime } from '../../lib/date';
 
 
 export interface NotificationItemProps {
@@ -16,7 +18,7 @@ interface TimeDisplay {
   absolute: string | null;
 }
 
-function getTimeDisplay(timeStr: string): TimeDisplay {
+function getTimeDisplay(timeStr: string, locale: string): TimeDisplay {
   const date = new Date(timeStr);
 
   if (!isNaN(date.getTime())) {
@@ -36,7 +38,7 @@ function getTimeDisplay(timeStr: string): TimeDisplay {
       relative = `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
     }
 
-    return { relative, absolute: date.toLocaleString() };
+    return { relative, absolute: formatDateTime(timeStr, locale) };
   }
 
   return { relative: timeStr, absolute: null };
@@ -88,7 +90,8 @@ export function NotificationItem({
   onRead,
 }: NotificationItemProps) {
   const navigate = useNavigate();
-  const { relative, absolute } = getTimeDisplay(notification.time);
+  const { locale } = useLocale();
+  const { relative, absolute } = getTimeDisplay(notification.time, locale);
   const { icon, wrapperBg } = getIconConfig(notification.type);
 
   function handleActivate() {

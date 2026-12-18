@@ -1,3 +1,5 @@
+import { getActiveIntlLocale } from "../i18n/locale";
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export type DateInput = Date | string | number;
@@ -22,7 +24,11 @@ function zoneFor(input: DateInput, timeZone?: string): string | undefined {
   return timeZone;
 }
 
-export function formatDate(input: DateInput, locale = "en-US", timeZone?: string): string {
+export function formatDate(
+  input: DateInput,
+  locale: string = getActiveIntlLocale(),
+  timeZone?: string,
+): string {
   return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
@@ -31,7 +37,11 @@ export function formatDate(input: DateInput, locale = "en-US", timeZone?: string
   }).format(toDate(input));
 }
 
-export function formatDateTime(input: DateInput, locale = "en-US", timeZone?: string): string {
+export function formatDateTime(
+  input: DateInput,
+  locale: string = getActiveIntlLocale(),
+  timeZone?: string,
+): string {
   return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
@@ -42,11 +52,42 @@ export function formatDateTime(input: DateInput, locale = "en-US", timeZone?: st
   }).format(toDate(input));
 }
 
+export function formatTime(
+  input: DateInput,
+  locale: string = getActiveIntlLocale(),
+  timeZone?: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: zoneFor(input, timeZone),
+  }).format(toDate(input));
+}
+
+export function formatLongDate(
+  input: DateInput,
+  locale: string = getActiveIntlLocale(),
+  timeZone?: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: zoneFor(input, timeZone),
+  }).format(toDate(input));
+}
+
 /**
  * Compact relative label: "just now", "2h ago", "yesterday".
  * `now` is injectable so tests can pin the clock.
  */
-export function formatRelative(input: DateInput, now: Date = new Date()): string {
+export function formatRelative(
+  input: DateInput,
+  now: Date = new Date(),
+  locale: string = getActiveIntlLocale(),
+): string {
   const target = toDate(input);
   const diffMs = target.getTime() - now.getTime();
   const absSec = Math.abs(diffMs) / 1000;
@@ -68,7 +109,7 @@ export function formatRelative(input: DateInput, now: Date = new Date()): string
   if (dayDiff === -1) return "yesterday";
   if (dayDiff === 1) return "tomorrow";
 
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   return rtf.format(dayDiff, "day");
 }
 
