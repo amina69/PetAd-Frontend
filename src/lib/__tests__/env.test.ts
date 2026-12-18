@@ -68,4 +68,46 @@ describe("loadEnv", () => {
 			/VITE_FLAG_DARK_MODE/,
 		);
 	});
+
+	it("accepts and returns websocket, analytics, and MSW stream settings", () => {
+		expect(
+			loadEnv({
+				VITE_WEBSOCKET_URL: "wss://example.com/api/ws/notifications",
+				VITE_MESSAGES_WEBSOCKET_URL: "ws://localhost:8080/api/ws/messages",
+				VITE_ANALYTICS_ENDPOINT: "https://analytics.example.com/v1",
+				VITE_MSW_NOTIFY_INTERVAL_MS: "5000",
+				VITE_APP_ENV: "staging",
+			}),
+		).toMatchObject({
+			VITE_WEBSOCKET_URL: "wss://example.com/api/ws/notifications",
+			VITE_MESSAGES_WEBSOCKET_URL: "ws://localhost:8080/api/ws/messages",
+			VITE_ANALYTICS_ENDPOINT: "https://analytics.example.com/v1",
+			VITE_MSW_NOTIFY_INTERVAL_MS: "5000",
+			VITE_APP_ENV: "staging",
+		});
+	});
+
+	it("rejects malformed or non-websocket socket URLs by name", () => {
+		expect(() =>
+			loadEnv({ VITE_WEBSOCKET_URL: "https://example.com/ws" }),
+		).toThrow(/VITE_WEBSOCKET_URL/);
+		expect(() =>
+			loadEnv({ VITE_MESSAGES_WEBSOCKET_URL: "not-a-url" }),
+		).toThrow(/VITE_MESSAGES_WEBSOCKET_URL/);
+	});
+
+	it("rejects a malformed analytics endpoint by name", () => {
+		expect(() =>
+			loadEnv({ VITE_ANALYTICS_ENDPOINT: "not-a-url" }),
+		).toThrow(/VITE_ANALYTICS_ENDPOINT/);
+	});
+
+	it("rejects a malformed MSW notification interval by name", () => {
+		expect(() =>
+			loadEnv({ VITE_MSW_NOTIFY_INTERVAL_MS: "soon" }),
+		).toThrow(/VITE_MSW_NOTIFY_INTERVAL_MS/);
+		expect(() =>
+			loadEnv({ VITE_MSW_NOTIFY_INTERVAL_MS: "0" }),
+		).toThrow(/VITE_MSW_NOTIFY_INTERVAL_MS/);
+	});
 });
