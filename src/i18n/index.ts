@@ -1,6 +1,7 @@
 import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { pseudoLocalise } from "./pseudo";
+import { normalizeLanguage, setActiveLanguage } from "./locale";
 
 type CommonResources = typeof import("./locales/en/common.json");
 
@@ -103,13 +104,17 @@ void i18n
     interpolation: { escapeValue: false },
   })
   .then(() => {
+    const resolved = normalizeLanguage(i18n.resolvedLanguage ?? "en");
+    setActiveLanguage(resolved);
     document.documentElement.lang =
-      activeLocale === "en-XA" ? activeLocale : i18n.resolvedLanguage ?? "en";
+      activeLocale === "en-XA" ? activeLocale : resolved;
   });
 
 i18n.on("languageChanged", (language) => {
+  const resolved = normalizeLanguage(language);
+  setActiveLanguage(resolved);
   document.documentElement.lang =
-    activeLocale === "en-XA" ? activeLocale : language;
+    activeLocale === "en-XA" ? activeLocale : resolved;
 });
 
 export function localise(text: string): string {

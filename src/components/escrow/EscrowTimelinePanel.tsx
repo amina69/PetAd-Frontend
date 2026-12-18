@@ -2,13 +2,18 @@ import { Check, Pause, Plus, Wallet } from "lucide-react";
 import { Skeleton } from "../ui/Skeleton";
 import { StellarTxLink } from "../ui/StellarTxLink";
 import { useEscrowTimeline, type EscrowTimelineEventType } from "../../lib/hooks/useEscrowTimeline";
+import { useLocale } from "../../hooks/useLocale";
 
-function formatRelativeTime(timestamp: string, now = new Date()): string {
+function formatRelativeTime(
+  timestamp: string,
+  locale: string,
+  now = new Date(),
+): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
 
   const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
   const absSeconds = Math.abs(diffSeconds);
   if (absSeconds < 60) return rtf.format(diffSeconds, "second");
@@ -53,6 +58,7 @@ interface EscrowTimelinePanelProps {
 }
 
 export function EscrowTimelinePanel({ adoptionId }: EscrowTimelinePanelProps) {
+  const { locale } = useLocale();
   const { data, isLoading, isError } = useEscrowTimeline(adoptionId);
 
   return (
@@ -94,7 +100,7 @@ export function EscrowTimelinePanel({ adoptionId }: EscrowTimelinePanelProps) {
             .map((event, index) => {
               const isLatest = index === 0;
               const Icon = getEventIcon(event.type);
-              const relative = formatRelativeTime(event.timestamp);
+              const relative = formatRelativeTime(event.timestamp, locale);
               const txHash = event.stellarExplorerUrl
                 ? extractTxHash(event.stellarExplorerUrl)
                 : null;

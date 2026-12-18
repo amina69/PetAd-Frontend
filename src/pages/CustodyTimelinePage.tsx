@@ -5,17 +5,23 @@ import { useCustodyTimeline, type CustodyTimelineEventType } from "../lib/hooks/
 import { useCustodyDetails } from "../lib/hooks/useCustodyDetails";
 import { CustodyExpiringBanner } from "../components/custody";
 import type { CustodyTimelineEvent } from "../api/custodyService";
+import { useLocale } from "../hooks/useLocale";
+import { formatLongDate } from "../lib/date";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatRelativeTime(timestamp: string, now = new Date()): string {
+function formatRelativeTime(
+  timestamp: string,
+  locale: string,
+  now = new Date(),
+): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
 
   const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
   const absSeconds = Math.abs(diffSeconds);
   if (absSeconds < 60) return rtf.format(diffSeconds, "second");
@@ -39,7 +45,7 @@ function getEventIcon(type: CustodyTimelineEventType) {
   return Plus;
 }
 
-function getDateLabel(timestamp: string, now = new Date()): string {
+function getDateLabel(timestamp: string, locale: string, now = new Date()): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
 
@@ -51,12 +57,7 @@ function getDateLabel(timestamp: string, now = new Date()): string {
 
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString("en", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  return formatLongDate(timestamp, locale);
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +69,7 @@ interface DateGroup {
   events: CustodyTimelineEvent[];
 }
 
-function groupByDate(events: CustodyTimelineEvent[]): DateGroup[] {
+function groupByDate(events: CustodyTimelineEvent[], locale: string): DateGroup[] {
   const now = new Date();
   const sorted = [...events].sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
@@ -78,7 +79,7 @@ function groupByDate(events: CustodyTimelineEvent[]): DateGroup[] {
   const seen = new Map<string, DateGroup>();
 
   for (const event of sorted) {
-    const label = getDateLabel(event.timestamp, now);
+    const label = getDateLabel(event.timestamp, locale, now);
     if (!seen.has(label)) {
       const group: DateGroup = { label, events: [] };
       groups.push(group);
@@ -95,11 +96,12 @@ function groupByDate(events: CustodyTimelineEvent[]): DateGroup[] {
 // ---------------------------------------------------------------------------
 
 export default function CustodyTimelinePage() {
+  const { locale } = useLocale();
   const { custodyId } = useParams<{ custodyId: string }>();
   const { data, isLoading, isError } = useCustodyTimeline(custodyId);
   const { data: custodyDetails } = useCustodyDetails(custodyId);
 
-  const groups = data && data.length > 0 ? groupByDate(data) : [];
+  const groups = data && data.length > 0 ? groupByDate(data, locale) : [];
   const isLatestEvent = (groupIdx: number, eventIdx: number) =>
     groupIdx === 0 && eventIdx === 0;
 
@@ -174,7 +176,7 @@ export default function CustodyTimelinePage() {
                     {group.events.map((event, eventIdx) => {
                       const latest = isLatestEvent(groupIdx, eventIdx);
                       const Icon = getEventIcon(event.type);
-                      const relative = formatRelativeTime(event.timestamp);
+                      const relative = formatRelativeTime(event.timestamp, locale);
 
                       const cardClasses = latest
                         ? "border-sky-200 bg-sky-50 text-slate-900"

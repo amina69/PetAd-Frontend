@@ -2,6 +2,8 @@ import { ArrowRight } from 'lucide-react';
 import { AdoptionStatusBadge } from './AdoptionStatusBadge';
 import { StellarTxLink } from './StellarTxLink';
 import type { AdoptionTimelineEntry } from '../../types/adoption';
+import { useLocale } from '../../hooks/useLocale';
+import { formatDateTime } from '../../lib/date';
 
 interface TimelineEntryProps {
   entry: AdoptionTimelineEntry;
@@ -21,11 +23,7 @@ function getRelativeTime(timestamp: string): string {
   return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
 }
 
-function getAbsoluteTime(timestamp: string): string {
-  return new Date(timestamp).toLocaleString();
-}
-
-function getAriaLabel(entry: AdoptionTimelineEntry): string {
+function getAriaLabel(entry: AdoptionTimelineEntry, absoluteTime: string): string {
   const parts = [];
   
   if (entry.fromStatus && entry.toStatus) {
@@ -47,15 +45,16 @@ function getAriaLabel(entry: AdoptionTimelineEntry): string {
     parts.push('Admin override');
   }
   
-  parts.push(`at ${getAbsoluteTime(entry.timestamp)}`);
+  parts.push(`at ${absoluteTime}`);
   
   return parts.join(' ');
 }
 
 export function TimelineEntry({ entry }: TimelineEntryProps) {
+  const { locale } = useLocale();
   const relativeTime = getRelativeTime(entry.timestamp);
-  const absoluteTime = getAbsoluteTime(entry.timestamp);
-  const ariaLabel = getAriaLabel(entry);
+  const absoluteTime = formatDateTime(entry.timestamp, locale);
+  const ariaLabel = getAriaLabel(entry, absoluteTime);
 
   return (
     <li 

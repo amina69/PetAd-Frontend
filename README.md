@@ -148,6 +148,10 @@ VITE_MSW=false
 VITE_APP_NAME=PetAd
 VITE_ENABLE_ANALYTICS=false
 VITE_ANALYTICS_ENDPOINT=
+# Error tracking is active only when both a DSN and analytics consent are set
+VITE_SENTRY_DSN=
+VITE_SENTRY_RELEASE=
+VITE_SENTRY_ENVIRONMENT=
 ```
 
 See [`.env.example`](.env.example) for the full list (WebSocket URL, Stellar network, …).
@@ -156,7 +160,10 @@ See [`.env.example`](.env.example) for the full list (WebSocket URL, Stellar net
 > `VITE_ENABLE_ANALYTICS` is exactly `true`; when off, the app makes no
 > analytics network calls. When on, only allow-listed events with
 > non-free-text values are sent (`src/lib/analytics.ts`) and error reports are
-> scrubbed of PII. Use `logger` from `src/lib/logger.ts` instead of `console.*`:
+> scrubbed of PII. Sentry error tracking (`src/lib/errorTracking.ts`) is off
+> unless `VITE_SENTRY_DSN` is set and `VITE_ENABLE_ANALYTICS=true`; its
+> `beforeSend` redacts request bodies, cookies, emails and document names.
+> Use `logger` from `src/lib/logger.ts` instead of `console.*`:
 > `debug`/`info` are silent in production and `warn`/`error` are redacted.
 > Never log request bodies, headers or cookies.
 

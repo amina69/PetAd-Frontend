@@ -11,6 +11,8 @@ import { ThemeProvider } from './components/theme-provider'
 import { NotificationSocketProvider } from './context/NotificationSocketContext'
 import { PwaUpdatePrompt } from './components/pwa/PwaUpdatePrompt'
 import { initAnalytics } from './lib/analytics'
+import { initErrorTracking } from './lib/errorTracking'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 import App from './App.tsx'
 import { loadEnv } from './lib/env'
@@ -80,6 +82,8 @@ async function cleanupServiceWorkers() {
 async function bootstrap() {
   // No-op unless VITE_ENABLE_ANALYTICS === 'true'.
   initAnalytics()
+  // No-op unless VITE_SENTRY_DSN is set and analytics consent is given.
+  initErrorTracking()
 
   if (import.meta.env.DEV) {
     const reloadingAfterCleanup = await cleanupServiceWorkers()
@@ -127,11 +131,13 @@ async function bootstrap() {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <FeatureFlagProvider>
-          <Application />
-        </FeatureFlagProvider>
-      </QueryClientProvider>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <FeatureFlagProvider>
+            <Application />
+          </FeatureFlagProvider>
+        </QueryClientProvider>
+      </ErrorBoundary>
     </StrictMode>,
   )
 }

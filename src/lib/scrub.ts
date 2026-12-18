@@ -15,8 +15,11 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
 const BEARER = /\bBearer\s+[\w.~+/=-]+/gi;
 const PHONE = /(?<![\w.])\+?\d[\d\s().-]{7,}\d(?![\w.])/g;
-// Query-string secrets (?token=…&email=…).
-const QUERY_SECRET = /([?&](?:token|key|code|email|auth)=)[^&#\s]+/gi;
+// Query-string secrets (?token=…&email=…), including bare query strings.
+const QUERY_SECRET = /(^|[?&])((?:token|key|code|email|auth)=)[^&#\s]+/gi;
+// Document names with a file extension, e.g. "passport-jane-doe.pdf".
+const DOCUMENT_NAME =
+  /\b[\w .()'-]{1,80}\.(?:pdf|jpe?g|png|webp|gif|docx?|xlsx?|csv|txt)\b/gi;
 
 const MAX_DEPTH = 5;
 
@@ -24,8 +27,9 @@ export function scrubString(value: string): string {
   return value
     .replace(JWT, REDACTED)
     .replace(BEARER, `Bearer ${REDACTED}`)
-    .replace(QUERY_SECRET, `$1${REDACTED}`)
+    .replace(QUERY_SECRET, `$1$2${REDACTED}`)
     .replace(EMAIL, REDACTED)
+    .replace(DOCUMENT_NAME, REDACTED)
     .replace(PHONE, REDACTED);
 }
 

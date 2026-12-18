@@ -12,6 +12,8 @@ import { ApproverRow } from "../components/approval/ApproverRow";
 import { useSubmitSignature } from "../hooks/useSubmitSignature";
 import { Loader2 } from "lucide-react";
 import { useEscrowStatus } from "../lib/hooks/useEscrowStatus";
+import { useLocale } from "../hooks/useLocale";
+import { formatNumber } from "../lib/money";
 import {
   type EscrowStatus,
   type SettlementSummaryPageProps,
@@ -58,6 +60,7 @@ export function SettlementSummaryPage({
   onComplete,
 }: SettlementSummaryPageProps) {
   const { adoptionId: paramAdoptionId } = useParams<{ adoptionId: string }>();
+  const { locale } = useLocale();
 
   // If we have a prop-driven summary, we follow its status/data.
   // Otherwise, we fetch on-chain settlement details for the adoption.
@@ -242,7 +245,7 @@ export function SettlementSummaryPage({
 
                     {/* Amount in XLM/asset */}
                     <span className="text-sm font-semibold text-gray-900 text-end">
-                      {payment.amount.toLocaleString(undefined, {
+                      {formatNumber(payment.amount, locale, {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 7,
                       })}{" "}
