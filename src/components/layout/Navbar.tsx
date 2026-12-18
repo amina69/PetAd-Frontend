@@ -7,7 +7,6 @@ import { useRoleGuard } from "../../hooks/useRoleGuard";
 import { DeferredNotificationCentreDropdown } from "../notifications";
 import { ThemeToggle } from "../theme-toggle";
 import { FreighterWalletButton } from "../wallet/FreighterWalletButton";
-import { Flag } from "../Flag";
 import { useFlag } from "../../hooks/useFlag";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../ui/LanguageSwitcher";
@@ -117,9 +116,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <Flag name="darkMode">
-          <ThemeToggle />
-        </Flag>
+        <ThemeToggle />
 
         <Link
           to="/settings/notifications"
