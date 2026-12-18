@@ -224,6 +224,7 @@ Derived from the handlers registered in `src/mocks/handlers/index.ts`.
 | Custody | `GET /api/custody/:id`, `/api/custody/:id/timeline` |
 | Notifications | `GET /api/notifications`, `GET /api/notifications/:id`, `PATCH /api/notifications/:id/read`, `POST /api/notifications/read-all`, `GET|PATCH /api/notifications/preferences` |
 | Files | `GET|POST /api/adoption/:id/documents`, `GET|POST /api/documents`, `DELETE /api/documents/:id`, `POST /api/documents/:id/replace` |
+| Profile | `GET|PATCH /api/profile` |
 
 `DELETE /api/documents/:id` returns **409** when the document is attached to an application in review (`applicationInReview`). The documents page shows that message and puts the row back.
 

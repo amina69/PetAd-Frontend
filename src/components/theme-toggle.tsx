@@ -1,19 +1,27 @@
-import { Moon, Sun } from "lucide-react"
+import { Monitor, Moon, Sun } from "lucide-react"
 import { useTheme } from "./theme-provider"
+import { nextThemeChoice } from "../lib/theme"
+
+const labels = {
+  light: "Light",
+  dark: "Dark",
+  system: "System",
+} as const
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
+  const nextTheme = nextThemeChoice(theme)
+  const Icon = theme === "dark" ? Moon : theme === "system" ? Monitor : Sun
 
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="relative p-2.5 bg-gray-50 dark:bg-gray-800 rounded-full text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-      title="Toggle theme"
+      type="button"
+      onClick={() => setTheme(nextTheme)}
+      aria-label={`Theme: ${labels[theme]}. Switch to ${labels[nextTheme]}.`}
+      title={`Theme: ${labels[theme]} (switch to ${labels[nextTheme]})`}
+      className="relative p-2.5 bg-gray-50 dark:bg-gray-800 rounded-full text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D2A]"
     >
-      <Sun className="h-5 w-5 scale-100 dark:scale-0 transition-all absolute top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2" />
-      <Moon className="h-5 w-5 scale-0 dark:scale-100 transition-all absolute top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2" />
-      {/* Invisible placeholder to maintain size */}
-      <div className="w-5 h-5 opacity-0"></div>
+      <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
   )
 }

@@ -1,5 +1,6 @@
 import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { getInitialLanguage } from "./languages";
 import { pseudoLocalise } from "./pseudo";
 
 type CommonResources = typeof import("./locales/en/common.json");
@@ -96,7 +97,7 @@ void i18n
   .use(backend)
   .use(initReactI18next)
   .init({
-    lng: "en",
+    lng: getInitialLanguage(),
     fallbackLng: "en",
     defaultNS: "common",
     ns: ["common"],
