@@ -1,9 +1,12 @@
 import { apiClient } from "../lib/api-client";
+import { ApiError } from "../lib/api-errors";
 import type {
   PasswordResetRequestPayload,
   PasswordResetPayload,
   PasswordResetRequestResponse,
   PasswordResetResponse,
+  ResendVerificationResponse,
+  VerifyEmailResponse,
 } from "../types/auth";
 
 export interface RegisterPayload {
@@ -25,6 +28,7 @@ export interface AuthResponse {
     email: string;
     fullName: string;
     role: string;
+    emailVerified?: boolean;
   };
 }
 
@@ -53,5 +57,32 @@ export const authService = {
       "/auth/reset-password",
       payload,
     );
+  },
+
+  async resendVerification(email?: string): Promise<ResendVerificationResponse> {
+    return apiClient.post<ResendVerificationResponse>(
+      "/auth/resend-verification",
+      email ? { email } : {},
+    );
+  },
+
+  async verifyEmail(token: string): Promise<VerifyEmailResponse> {
+    try {
+      return await apiClient.post<VerifyEmailResponse>("/auth/verify-email", {
+        token,
+      });
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 404 ||
+          error.status === 405)
+      ) {
+        return apiClient.get<VerifyEmailResponse>(
+          `/auth/verify-email?token=${encodeURIComponent(token)}`,
+        );
+      }
+      throw error;
+    }
   },
 };

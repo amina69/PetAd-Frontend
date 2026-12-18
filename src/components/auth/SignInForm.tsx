@@ -85,7 +85,10 @@ export function SignInForm() {
             // can prefill the signed-in user's details.
             localStorage.setItem(
                 CURRENT_USER_STORAGE_KEY,
-                JSON.stringify(response.user),
+                JSON.stringify({
+                    ...response.user,
+                    emailVerified: response.user.emailVerified ?? false,
+                }),
             );
 
             const returnTo = getReturnTo(searchParams);

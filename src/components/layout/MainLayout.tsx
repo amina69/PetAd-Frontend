@@ -4,6 +4,7 @@ import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import ApprovalBanner from "./ApprovalBanner";
 import { GuestBanner } from "./GuestBanner";
+import { VerifyEmailBanner } from "./VerifyEmailBanner";
 import { AuthGateModal } from "../auth/AuthGateModal";
 
 export function MainLayout({ children }: PropsWithChildren) {
@@ -17,6 +18,8 @@ export function MainLayout({ children }: PropsWithChildren) {
       </a>
       {/* Guest sign-in nudge — hidden for authenticated users */}
       <GuestBanner />
+
+      <VerifyEmailBanner />
 
       <ApprovalBanner />
 
