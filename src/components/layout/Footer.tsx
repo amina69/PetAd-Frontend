@@ -1,6 +1,8 @@
 import { ArrowUp } from "lucide-react";
+import { Link } from "react-router-dom";
 import logo from "../../assets/logo.svg";
 import pawsImg from "../../assets/paws.svg";
+import { LEGAL_DOCUMENT_LIST, legalPath } from "../../content/legal";
 
 interface PawIconProps {
   className?: string;
@@ -57,6 +59,23 @@ export function Footer() {
           <p className="text-[14px] text-gray-500 font-medium">
             All rights reserved! Petad 2026
           </p>
+
+          {/* Legal links. Reachable from every page, which is where people look
+              for them, and where the privacy and cookie policies must be. */}
+          <nav aria-label="Legal" data-testid="footer-legal">
+            <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:justify-start">
+              {LEGAL_DOCUMENT_LIST.map((document) => (
+                <li key={document.slug}>
+                  <Link
+                    to={legalPath(document.slug)}
+                    className="text-[13px] font-medium text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline"
+                  >
+                    {document.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
         {/* Scroll to Top Button */}
