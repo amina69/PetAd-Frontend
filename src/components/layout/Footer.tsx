@@ -1,4 +1,5 @@
 import { ArrowUp } from "lucide-react";
+import { ManageCookiesButton } from "../consent/ConsentBanner";
 import logo from "../../assets/logo.svg";
 import pawsImg from "../../assets/paws.svg";
 
@@ -57,6 +58,10 @@ export function Footer() {
           <p className="text-[14px] text-gray-500 font-medium">
             All rights reserved! Petad 2026
           </p>
+
+          {/* Withdrawal has to be reachable from everywhere, which is what the
+              cookie policy promises. The footer is where people look. */}
+          <ManageCookiesButton />
         </div>
 
         {/* Scroll to Top Button */}

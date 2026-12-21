@@ -1,3 +1,4 @@
+import { isGranted, subscribeConsent } from "./consent";
 import { logger } from "./logger";
 import { scrubString, scrubValue } from "./scrub";
 import { getFeatureFlags } from "./flags";
@@ -7,6 +8,11 @@ import { getFeatureFlags } from "./flags";
  *
  * - Off unless `VITE_ENABLE_ANALYTICS === 'true'`. When off, `initAnalytics`,
  *   `trackEvent` and `reportError` are inert: no listeners, no network calls.
+ * - Off again unless the visitor has opted in. Each sink reads its own consent
+ *   category — `analytics` for events, `errorTracking` for error reports,
+ *   `performance` for timings — so nothing non-essential reaches the network
+ *   before an opt-in, and revoking a category stops it immediately rather than
+ *   at the next page load.
  * - Events are allow-listed: unknown event names are dropped, and only the
  *   listed property keys survive. Property values must be numbers, booleans or
  *   short enum-like tokens, so free text, emails, phone numbers and document
@@ -39,6 +45,8 @@ export type AnalyticsEvent = keyof typeof EVENT_ALLOW_LIST;
 const SAFE_STRING = /^[A-Za-z0-9_\-/.]{1,64}$/;
 
 let initialised = false;
+let listening = false;
+let unsubscribeConsent: (() => void) | null = null;
 
 export function isAnalyticsEnabled(): boolean {
   return import.meta.env.VITE_ENABLE_ANALYTICS === "true";
@@ -92,20 +100,59 @@ function send(path: string, body: unknown): void {
   }
 }
 
+function handleErrorEvent(event: ErrorEvent): void {
+  reportError(event.error ?? event.message);
+}
+
+function handleRejectionEvent(event: PromiseRejectionEvent): void {
+  reportError(event.reason);
+}
+
+/** Attaches the global error listeners, if they are not attached already. */
+function attachErrorListeners(): void {
+  if (listening) return;
+  listening = true;
+  window.addEventListener("error", handleErrorEvent);
+  window.addEventListener("unhandledrejection", handleRejectionEvent);
+}
+
+/**
+ * Removes the global error listeners.
+ *
+ * Withdrawal has to actually detach. Leaving the listeners attached and
+ * checking consent inside them would still mean the handler runs, builds a
+ * report and scrubs it on every error — work that a visitor who said no has
+ * not agreed to.
+ */
+function detachErrorListeners(): void {
+  if (!listening) return;
+  listening = false;
+  window.removeEventListener("error", handleErrorEvent);
+  window.removeEventListener("unhandledrejection", handleRejectionEvent);
+}
+
+/**
+ * Starts analytics, subject to consent.
+ *
+ * Safe to call before the visitor has decided: it subscribes to consent and
+ * attaches the error listeners only once `errorTracking` is granted, detaching
+ * them again the moment it is revoked.
+ */
 export function initAnalytics(): void {
   if (!isAnalyticsEnabled() || initialised) return;
   initialised = true;
 
-  window.addEventListener("error", (event) => {
-    reportError(event.error ?? event.message);
-  });
-  window.addEventListener("unhandledrejection", (event) => {
-    reportError(event.reason);
-  });
+  const sync = () => {
+    if (isGranted("errorTracking")) attachErrorListeners();
+    else detachErrorListeners();
+  };
+
+  unsubscribeConsent = subscribeConsent(sync);
+  sync();
 }
 
 export function trackEvent(name: string, props?: Record<string, unknown>): void {
-  if (!isAnalyticsEnabled()) return;
+  if (!isAnalyticsEnabled() || !isGranted("analytics")) return;
   const event = sanitizeEvent(name, props);
   if (!event) {
     logger.warn("[analytics] dropped event not in allow-list:", name);
@@ -120,7 +167,8 @@ export function trackTiming(
   duration: number,
   props: Record<string, unknown> = {},
 ): void {
-  if (!isAnalyticsEnabled()) return;
+  // Web vitals and flow timings are their own category.
+  if (!isAnalyticsEnabled() || !isGranted("performance")) return;
   const safeDuration = Number.isFinite(duration) ? Math.max(0, Math.round(duration)) : 0;
   const scrubbedProps =
     Object.keys(props).length > 0
@@ -137,7 +185,7 @@ export function trackTiming(
 
 /** Sends a PII-scrubbed error report (name, message, stack only). */
 export function reportError(error: unknown): void {
-  if (!isAnalyticsEnabled()) return;
+  if (!isAnalyticsEnabled() || !isGranted("errorTracking")) return;
   const err = error instanceof Error ? error : new Error(String(error));
   send("errors", {
     name: err.name,
@@ -153,4 +201,7 @@ export function reportError(error: unknown): void {
 /** Test-only: reset module state. */
 export function __resetAnalyticsForTests(): void {
   initialised = false;
+  detachErrorListeners();
+  unsubscribeConsent?.();
+  unsubscribeConsent = null;
 }
