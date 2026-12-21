@@ -11,6 +11,10 @@ export interface RegisterPayload {
   fullName: string;
   nin: string;
   password: string;
+  /** What the visitor signed up to do: adopt a pet, or rehome one. */
+  role?: "seeker" | "caretaker";
+  /** When the terms and privacy policy were accepted, for the audit trail. */
+  acceptedTermsAt?: string;
 }
 
 export interface LoginPayload {
