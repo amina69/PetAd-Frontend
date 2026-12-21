@@ -7,6 +7,7 @@ import {
   trackEvent,
   trackTiming,
 } from "../analytics";
+import { __resetConsentForTests, acceptAll } from "../consent";
 
 describe("analytics", () => {
   const sendBeacon = vi.fn();
@@ -17,9 +18,17 @@ describe("analytics", () => {
     vi.stubGlobal("fetch", fetchSpy);
     Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
     __resetAnalyticsForTests();
+    __resetConsentForTests();
+    window.localStorage.clear();
+    // These cases exercise the sinks themselves, so consent is granted here.
+    // The consent gate in front of them has its own suite, in consent.test.ts
+    // and analytics-consent.test.ts.
+    acceptAll();
   });
 
   afterEach(() => {
+    __resetConsentForTests();
+    window.localStorage.clear();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.clearAllMocks();

@@ -50,6 +50,11 @@ export default defineConfig({
     env: {
       VITE_MSW: "true",
       VITE_FLAG_PUSH_NOTIFICATIONS: "true",
+      // Analytics is built in for E2E so that `analytics-gating.spec.ts`
+      // exercises the consent gate rather than the build flag. With the flag
+      // off, "no network calls" would pass for the wrong reason.
+      VITE_ENABLE_ANALYTICS: "true",
+      VITE_ANALYTICS_ENDPOINT: "https://analytics.e2e.invalid/v1",
     },
     timeout: 120_000,
     reuseExistingServer: !process.env.CI,

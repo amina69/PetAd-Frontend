@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { ConsentBanner } from "./components/consent/ConsentBanner";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useNotificationDeepLink } from "./hooks/useNotificationDeepLink";
 import { MainLayout } from "./components/layout/MainLayout";
@@ -223,6 +224,10 @@ function App() {
         <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </Suspense>
+      {/* Asks once, until a decision is made. The policy itself is enforced in
+          lib/consent, not here, so nothing non-essential runs whether or not
+          the banner is on screen. */}
+      <ConsentBanner />
       <PerfDevOverlay />
     </AuthGateProvider>
   );
