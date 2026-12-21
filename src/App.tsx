@@ -36,6 +36,9 @@ const AdoptionCompletionDemo = lazy(() =>
 const PetListingDetailsPage = lazy(() => import("./pages/PetlistingdetailsPage"));
 const EditAdoptionListing = lazy(() => import("./pages/EditAdoptionListing"));
 const ListingDetailsPage = lazy(() => import("./pages/ListingDetailsPage"));
+const PrivacyPage = lazy(() => import("./pages/legal/PrivacyPage"));
+const TermsPage = lazy(() => import("./pages/legal/TermsPage"));
+const CookiesPage = lazy(() => import("./pages/legal/CookiesPage"));
 const SettlementSummaryPage = lazy(() =>
   import("./pages/SettlementSummaryPage").then(({ SettlementSummaryPage }) => ({
     default: SettlementSummaryPage,
@@ -128,6 +131,13 @@ function App() {
             <Route path="/saved-searches" element={<SavedSearchesPage />} />
             <Route path="/listings" element={<ListingsPage />} />
             <Route path="/listings/:id" element={<PetListingDetailsPage />} />
+
+            {/* Legal pages are reachable to everyone, signed in or not: the
+                consent banner and the registration form both link here before
+                an account exists. */}
+            <Route path="/legal/privacy" element={<PrivacyPage />} />
+            <Route path="/legal/terms" element={<TermsPage />} />
+            <Route path="/legal/cookies" element={<CookiesPage />} />
           </Route>
         </Route>
 
