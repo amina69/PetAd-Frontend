@@ -1,12 +1,13 @@
 // src/components/auth/RegisterForm.tsx
 // Reusable form components and RegisterForm for the PetAd register page
 
-import { useState, type InputHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { AuthModal } from "../ui/authModal";
 import { IdentityVerificationModal } from "../ui/IdentityVerificationModal";
-import { authService } from "../../api/authService";
-import { ApiError } from "../../lib/api-errors";
+import { useRegister } from "../../hooks/useRegister";
+import type { RegistrationRole } from "../../hooks/useRegister";
+import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 
 // ─── Reusable: FormInput ──────────────────────────────────────────────────────
 
@@ -268,97 +269,39 @@ export function SubmitButton({ label, isLoading }: SubmitButtonProps) {
 
 // ─── RegisterForm ─────────────────────────────────────────────────────────────
 
-interface RegisterFormData {
-  email: string;
-  fullName: string;
-  nin: string;
-  password: string;
-}
-
-interface RegisterFormErrors {
-  email?: string;
-  fullName?: string;
-  nin?: string;
-  password?: string;
-}
+const ROLE_OPTIONS: { value: RegistrationRole; title: string; description: string }[] = [
+  {
+    value: "seeker",
+    title: "I'm looking to adopt",
+    description: "Browse pets, apply to adopt, and fund an adoption through escrow.",
+  },
+  {
+    value: "caretaker",
+    title: "I'm rehoming a pet",
+    description: "List pets, review applications, and hand over with the fee held in escrow.",
+  },
+];
 
 export function RegisterForm() {
-  const [formData, setFormData] = useState<RegisterFormData>({
-    email: "",
-    fullName: "",
-    nin: "",
-    password: "",
-  });
+  const {
+    values,
+    errors,
+    formError,
+    isSubmitting,
+    strength,
+    setValue,
+    submit,
+  } = useRegister();
 
-  const [errors, setErrors] = useState<RegisterFormErrors>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showIdentityModal, setShowIdentityModal] = useState(false);
   const navigate = useNavigate();
-
-  const validate = (): boolean => {
-    const newErrors: RegisterFormErrors = {};
-
-    if (!formData.email.trim()) {
-      newErrors.email = "Email address is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email address";
-    }
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required";
-    } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = "Please enter your full name";
-    }
-
-    if (!formData.nin.trim()) {
-      newErrors.nin = "NIN is required";
-    } else if (formData.nin.trim().length < 11) {
-      newErrors.nin = "NIN must be at least 11 characters";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleChange = (field: keyof RegisterFormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field as keyof RegisterFormErrors]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+  const roleGroupId = useId();
+  const termsId = useId();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
-    setIsLoading(true);
-    setSubmitError(null);
-    try {
-      await authService.register({
-        email: formData.email.trim(),
-        fullName: formData.fullName.trim(),
-        nin: formData.nin.trim(),
-        password: formData.password,
-      });
-      setShowSuccessModal(true);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setErrors((prev) => ({ ...prev, email: "An account with this email already exists" }));
-      } else {
-        setSubmitError(
-          err instanceof Error ? err.message : "Registration failed. Please try again."
-        );
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    if (await submit()) setShowSuccessModal(true);
   };
 
   const handleGoogle = () => {
@@ -384,19 +327,23 @@ export function RegisterForm() {
           noValidate
           className="flex flex-col gap-4"
         >
-          {submitError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
-              {submitError}
+          {formError && (
+            <div
+              className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600"
+              role="alert"
+            >
+              {formError}
             </div>
           )}
+
           <FormInput
             id="email"
             label="Email Address"
             type="email"
             placeholder="Enter your email address"
             autoComplete="email"
-            value={formData.email}
-            onChange={(e) => handleChange("email", e.target.value)}
+            value={values.email}
+            onChange={(e) => setValue("email", e.target.value)}
             error={errors.email}
           />
 
@@ -406,8 +353,8 @@ export function RegisterForm() {
             type="text"
             placeholder="Enter your full name"
             autoComplete="name"
-            value={formData.fullName}
-            onChange={(e) => handleChange("fullName", e.target.value)}
+            value={values.fullName}
+            onChange={(e) => setValue("fullName", e.target.value)}
             error={errors.fullName}
           />
 
@@ -417,21 +364,113 @@ export function RegisterForm() {
             type="text"
             placeholder="Enter your NIN"
             autoComplete="off"
-            value={formData.nin}
-            onChange={(e) => handleChange("nin", e.target.value)}
+            value={values.nin}
+            onChange={(e) => setValue("nin", e.target.value)}
             error={errors.nin}
           />
 
-          <PasswordInput
-            id="password"
-            label="Password"
-            placeholder="Enter your password"
-            value={formData.password}
-            onChange={(value) => handleChange("password", value)}
-            error={errors.password}
-          />
+          <div className="flex flex-col gap-1.5">
+            <PasswordInput
+              id="password"
+              label="Password"
+              placeholder="Choose a password"
+              value={values.password}
+              onChange={(value) => setValue("password", value)}
+              error={errors.password}
+            />
+            <PasswordStrengthMeter strength={strength} password={values.password} />
+          </div>
 
-          <SubmitButton label="Create an account" isLoading={isLoading} />
+          {/* Role choice. A radiogroup rather than a select: there are two
+              options and each needs a line of explanation. */}
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-medium text-gray-700 mb-1.5">
+              How will you use PetAd?
+            </legend>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby={roleGroupId}>
+              {ROLE_OPTIONS.map((option) => {
+                const id = `${roleGroupId}-${option.value}`;
+                const selected = values.role === option.value;
+
+                return (
+                  <label
+                    key={option.value}
+                    htmlFor={id}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all ${
+                      selected
+                        ? "border-[#E84D2A] bg-[#E84D2A]/5"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      id={id}
+                      name="registration-role"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => setValue("role", option.value)}
+                      className="mt-1"
+                      data-testid={`role-${option.value}`}
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-sm font-semibold text-gray-900">{option.title}</span>
+                      <span className="text-xs text-gray-500">{option.description}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* Terms acceptance. Required, and the links open in a new tab so
+              reading them does not discard a part-filled form. */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                id={termsId}
+                checked={values.acceptedTerms}
+                onChange={(e) => setValue("acceptedTerms", e.target.checked)}
+                aria-invalid={!!errors.acceptedTerms}
+                aria-describedby={errors.acceptedTerms ? `${termsId}-error` : undefined}
+                className="mt-0.5"
+                data-testid="accept-terms"
+              />
+              <label htmlFor={termsId} className="text-sm text-gray-600">
+                I agree to the{" "}
+                <a
+                  href="/legal/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#E84D2A] hover:underline"
+                >
+                  terms of service
+                </a>{" "}
+                and the{" "}
+                <a
+                  href="/legal/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#E84D2A] hover:underline"
+                >
+                  privacy policy
+                </a>
+                .
+              </label>
+            </div>
+            {errors.acceptedTerms && (
+              <p
+                id={`${termsId}-error`}
+                className="text-xs text-red-500"
+                role="alert"
+                data-testid="terms-error"
+              >
+                {errors.acceptedTerms}
+              </p>
+            )}
+          </div>
+
+          <SubmitButton label="Create an account" isLoading={isSubmitting} />
         </form>
 
         <p className="text-center text-sm text-gray-600">
