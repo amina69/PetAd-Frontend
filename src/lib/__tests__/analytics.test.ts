@@ -5,6 +5,7 @@ import {
   reportError,
   sanitizeEvent,
   trackEvent,
+  trackTiming,
 } from "../analytics";
 
 describe("analytics", () => {
@@ -33,6 +34,7 @@ describe("analytics", () => {
 
         initAnalytics();
         trackEvent("page_view", { route: "/home" });
+        trackTiming("custom_timing", 150);
         reportError(new Error("boom"));
 
         expect(sendBeacon).not.toHaveBeenCalled();
@@ -58,6 +60,32 @@ describe("analytics", () => {
       trackEvent("user_typed_something", { text: "hello" });
       expect(sendBeacon).not.toHaveBeenCalled();
       warn.mockRestore();
+    });
+
+    it("sends custom timings to the timings endpoint", () => {
+      trackTiming("adoption:submit", 145.4, { flow: "adoption" });
+      expect(sendBeacon).toHaveBeenCalledWith(
+        "https://collector.example.com/v1/timings",
+        JSON.stringify({
+          name: "adoption:submit",
+          duration: 145,
+          flow: "adoption",
+        }),
+      );
+    });
+
+    it("scrubs PII from timing props and prevents overwriting name/duration", () => {
+      trackTiming("document:upload", 88, {
+        name: "spoofed",
+        duration: 9999,
+        email: "jane@example.com",
+        detail: "Bearer secret-token",
+      });
+      const body = JSON.parse(sendBeacon.mock.calls[0][1] as string);
+      expect(body.name).toBe("document:upload");
+      expect(body.duration).toBe(88);
+      expect(body.email).toBe("[redacted]");
+      expect(body.detail).toBe("Bearer [redacted]");
     });
 
     it("scrubs error reports", () => {

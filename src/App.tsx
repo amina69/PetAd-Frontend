@@ -2,11 +2,13 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useNotificationDeepLink } from "./hooks/useNotificationDeepLink";
 import { MainLayout } from "./components/layout/MainLayout";
+import { ApiStatusBanner } from "./components/layout/ApiStatusBanner";
 import { GuestRoute } from "./components/auth/GuestRoute";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { PublicRoute } from "./components/auth/PublicRoute";
 import { AuthGateProvider } from "./context/AuthGateContext";
 import { AdminRouteGuard } from "./features/admin/components/AdminRouteGuard";
+import { PerfDevOverlay } from "./components/dev";
 import ListingsPage from "./pages/ListingsPage";
 import { Flag } from "./components/Flag";
 import MaintenancePage from "./pages/MaintenancePage";
@@ -88,6 +90,8 @@ function App() {
      * provider reads the correct current pathname when requireAuth() is called.
      */
     <AuthGateProvider>
+      {/* Global, non-blocking API degradation notice. */}
+      <ApiStatusBanner />
       <Suspense fallback={<RouteLoadingFallback />}>
         {import.meta.env.DEV && (
           <button
@@ -219,6 +223,7 @@ function App() {
         <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </Suspense>
+      <PerfDevOverlay />
     </AuthGateProvider>
   );
 }
