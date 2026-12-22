@@ -1,7 +1,8 @@
 import mockOwnerImg from "../../assets/mockownder.png";
-import { Heart } from 'lucide-react';
+import { Heart, Scale } from 'lucide-react';
 import { prefetchPetDetail } from '../../lib/prefetchPet';
 import { ResponsiveImage } from '../shared/ResponsiveImage';
+import { useCompareList } from '../../features/compare/hooks/useCompareList';
 
 export interface Pet {
     id: string;
@@ -11,6 +12,9 @@ export interface Pet {
     location: string;
     category: string;
     imageUrl: string;
+    size?: string;
+    temperament?: string;
+    fees?: string;
     isFavourite: boolean;
     isInterested: boolean;
 }
@@ -25,6 +29,15 @@ interface PetCardProps {
 }
 
 export function PetCard({ pet, onToggleFavourite, onToggleInterested, onOwnerClick, priority = false }: PetCardProps) {
+    const {
+        isSelected,
+        togglePet,
+        limitMessage,
+        isAtLimit,
+    } = useCompareList();
+    const selectedForCompare = isSelected(pet.id);
+    const showLimitMessage =
+        !selectedForCompare && isAtLimit && Boolean(limitMessage);
 
     return (
         <div
@@ -100,6 +113,36 @@ export function PetCard({ pet, onToggleFavourite, onToggleInterested, onOwnerCli
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                     <span className="text-[12px] text-[#001323] font-medium">{pet.location}</span>
+                </div>
+
+                <div className="mt-1 border-t border-gray-100 pt-3">
+                    <label
+                        htmlFor={`compare-pet-${pet.id}`}
+                        className={`flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-[13px] font-semibold transition-colors ${
+                            selectedForCompare ? "text-[#E84D2A]" : "text-[#0D162B]"
+                        }`}
+                    >
+                        <input
+                            id={`compare-pet-${pet.id}`}
+                            type="checkbox"
+                            checked={selectedForCompare}
+                            onChange={() => togglePet(pet)}
+                            aria-label={`Compare ${pet.name}`}
+                            data-testid={`compare-checkbox-${pet.id}`}
+                            className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#E84D2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D2A] focus-visible:ring-offset-1"
+                        />
+                        <Scale size={15} aria-hidden="true" />
+                        <span>Compare</span>
+                    </label>
+                    {showLimitMessage ? (
+                        <p
+                            role="alert"
+                            data-testid={`compare-limit-${pet.id}`}
+                            className="mt-2 text-xs font-medium text-[#B42318]"
+                        >
+                            {limitMessage}
+                        </p>
+                    ) : null}
                 </div>
             </div>
         </div>

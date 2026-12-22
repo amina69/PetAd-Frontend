@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { Scale } from 'lucide-react';
 import { ResponsiveImage } from '../shared/ResponsiveImage';
 import { ClockIcon, CheckCircleIcon, EditIcon, TrashIcon } from '../icons/StatusIcons';
+import { useCompareList } from '../../features/compare/hooks/useCompareList';
 
 interface Listing {
   id: number;
@@ -11,6 +13,10 @@ interface Listing {
   status: string;
   interests: number;
   imageUrl: string;
+  location?: string;
+  size?: string;
+  temperament?: string;
+  fees?: string;
 }
 
 interface ListingCardProps {
@@ -20,6 +26,16 @@ interface ListingCardProps {
 }
 
 export default function ListingCard({ listing, priority = false }: ListingCardProps) {
+  const {
+    isSelected,
+    togglePet,
+    limitMessage,
+    isAtLimit,
+  } = useCompareList();
+  const selectedForCompare = isSelected(listing.id);
+  const showLimitMessage =
+    !selectedForCompare && isAtLimit && Boolean(limitMessage);
+
   return (
     <div className="bg-white border text-gray-900 border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col md:grid md:grid-cols-12 gap-4 md:gap-6 relative overflow-hidden">
       
@@ -45,6 +61,48 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
           <p className="text-sm text-gray-400 mt-1 font-medium">
             {listing.species}, {listing.breed}, {listing.age}
           </p>
+          <div className="mt-3">
+            <label
+              htmlFor={`compare-listing-${listing.id}`}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold transition-colors ${
+                selectedForCompare ? "text-[#E84D2A]" : "text-[#0D162B]"
+              }`}
+            >
+              <input
+                id={`compare-listing-${listing.id}`}
+                type="checkbox"
+                checked={selectedForCompare}
+                onChange={() =>
+                  togglePet({
+                    id: listing.id,
+                    name: listing.name,
+                    imageUrl: listing.imageUrl,
+                    breed: `${listing.species}, ${listing.breed}`,
+                    age: listing.age,
+                    location: listing.location,
+                    category: listing.species.toLowerCase(),
+                    size: listing.size,
+                    temperament: listing.temperament,
+                    fees: listing.fees,
+                  })
+                }
+                aria-label={`Compare ${listing.name}`}
+                data-testid={`compare-checkbox-${listing.id}`}
+                className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#E84D2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E84D2A] focus-visible:ring-offset-1"
+              />
+              <Scale size={15} aria-hidden="true" />
+              <span>Compare</span>
+            </label>
+            {showLimitMessage ? (
+              <p
+                role="alert"
+                data-testid={`compare-limit-${listing.id}`}
+                className="mt-2 text-xs font-medium text-[#B42318]"
+              >
+                {limitMessage}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {/* Status */}

@@ -34,6 +34,7 @@ const AdoptionCompletionDemo = lazy(() =>
   })),
 );
 const PetListingDetailsPage = lazy(() => import("./pages/PetlistingdetailsPage"));
+const ComparePage = lazy(() => import("./pages/ComparePage"));
 const EditAdoptionListing = lazy(() => import("./pages/EditAdoptionListing"));
 const ListingDetailsPage = lazy(() => import("./pages/ListingDetailsPage"));
 const SettlementSummaryPage = lazy(() =>
@@ -127,6 +128,7 @@ function App() {
             <Route path="/home" element={<HomePage />} />
             <Route path="/saved-searches" element={<SavedSearchesPage />} />
             <Route path="/listings" element={<ListingsPage />} />
+            <Route path="/compare" element={<ComparePage />} />
             <Route path="/listings/:id" element={<PetListingDetailsPage />} />
           </Route>
         </Route>

@@ -13,6 +13,10 @@ const mockListings = [
     age: "4yrs old",
     status: "Pending Consent",
     interests: 4,
+    location: "Mainland, Lagos Nigeria",
+    size: "Large",
+    temperament: "Loyal and protective",
+    fees: "$150 adoption fee",
     imageUrl: dogImage
   },
   {
@@ -23,6 +27,10 @@ const mockListings = [
     age: "4yrs old",
     status: "Consent Granted",
     interests: 2,
+    location: "Ikeja, Lagos Nigeria",
+    size: "Large",
+    temperament: "Calm and obedient",
+    fees: "$140 adoption fee",
     imageUrl: dog1Image
   },
   {
@@ -33,6 +41,10 @@ const mockListings = [
     age: "3yrs old",
     status: "Adoption In-progress",
     interests: 1,
+    location: "Lekki, Lagos Nigeria",
+    size: "Large",
+    temperament: "Friendly and playful",
+    fees: "$180 adoption fee",
     imageUrl: goldenretrival
   }
 ];
