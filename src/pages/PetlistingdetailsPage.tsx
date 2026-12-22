@@ -6,6 +6,8 @@ import dog1Image from "../assets/dog_1.png";
 import goldenRetriever from "../assets/golden_retriever.png";
 import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { SharePetButton } from "../components/ui/SharePetButton";
+import { VerificationRequiredModal } from "../components/auth/VerificationRequiredModal";
+import { useEmailVerification } from "../hooks/useEmailVerification";
 
 
 interface PetListing {
@@ -138,6 +140,8 @@ export default function PetListingDetailsPage() {
   const [isInterested, setIsInterested] = useState(false);
   const [favLoading, setFavLoading] = useState(false);
   const [intLoading, setIntLoading] = useState(false);
+  const [verificationPromptOpen, setVerificationPromptOpen] = useState(false);
+  const { isUnverified } = useEmailVerification();
 
   const handleFav = async () => {
     setFavLoading(true);
@@ -147,6 +151,10 @@ export default function PetListingDetailsPage() {
   };
 
   const handleInterest = async () => {
+    if (isUnverified) {
+      setVerificationPromptOpen(true);
+      return;
+    }
     setIntLoading(true);
     await new Promise(r => setTimeout(r, 500));
     setIsInterested(f => !f);
@@ -501,6 +509,12 @@ export default function PetListingDetailsPage() {
 
         </div>
       </div>
+
+      <VerificationRequiredModal
+        open={verificationPromptOpen}
+        action="express interest in an adoption"
+        onClose={() => setVerificationPromptOpen(false)}
+      />
     </>
   );
 }

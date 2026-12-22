@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { adoptionService } from "../api/adoptionService";
 import { InterestPetCard, type Pet } from "../components/ui/InterestPetCard";
 import { RatingModal } from "../components/ui/RatingModal";
+import { VerificationRequiredModal } from "../components/auth/VerificationRequiredModal";
+import { useEmailVerification } from "../hooks/useEmailVerification";
 
 import catImg from "../assets/cat.png";
 import dogImg from "../assets/dog.png";
@@ -58,6 +60,8 @@ export default function InterestPage() {
   const [locationFilter, setLocationFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [verificationPrompt, setVerificationPrompt] = useState<string | null>(null);
+  const { isUnverified } = useEmailVerification();
   const [selectedPet, setSelectedPet] = useState<{
     id: string;
     name: string;
@@ -89,12 +93,20 @@ export default function InterestPage() {
   };
 
   const handleStartAdoption = (id: string) => {
+    if (isUnverified) {
+      setVerificationPrompt("start an adoption");
+      return;
+    }
     setPets((prev) =>
       prev.map((p) => (p.id === id ? { ...p, adoption: true } : p)),
     );
   };
 
   const handleConfirmCompletion = (id: string) => {
+    if (isUnverified) {
+      setVerificationPrompt("confirm an adoption completion");
+      return;
+    }
     setPets((prev) =>
       prev.map((p) => (p.id === id ? { ...p, completed: true } : p)),
     );
@@ -273,6 +285,12 @@ export default function InterestPage() {
         onClose={handleRatingModalClose}
         onSubmit={handleRatingSubmit}
         petName={selectedPet?.name}
+      />
+
+      <VerificationRequiredModal
+        open={verificationPrompt !== null}
+        action={verificationPrompt ?? undefined}
+        onClose={() => setVerificationPrompt(null)}
       />
     </div>
   );

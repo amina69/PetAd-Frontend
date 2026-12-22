@@ -66,6 +66,7 @@ const SavedSearchesPage = lazy(() =>
     default: SavedSearchesPage,
   })),
 );
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 
 function RouteLoadingFallback() {
   return (
@@ -128,6 +129,8 @@ function App() {
             <Route path="/saved-searches" element={<SavedSearchesPage />} />
             <Route path="/listings" element={<ListingsPage />} />
             <Route path="/listings/:id" element={<PetListingDetailsPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
           </Route>
         </Route>
 

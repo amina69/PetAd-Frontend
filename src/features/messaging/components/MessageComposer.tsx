@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { Link } from "react-router-dom";
 import { Paperclip, Send } from "lucide-react";
 import { useSendMessage } from "../hooks/useSendMessage";
+import { useEmailVerification } from "../../../hooks/useEmailVerification";
 import { clearDraft, getDraft, setDraft } from "../draftStore";
 import { acceptAttribute, UPLOAD_RULES, validateFiles } from "../uploadRules";
 import { AttachmentChips } from "./AttachmentChips";
@@ -27,6 +29,25 @@ function ComposerInner({ conversationId, disabled }: MessageComposerProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const { send } = useSendMessage(conversationId);
+  const { isUnverified } = useEmailVerification();
+
+  if (isUnverified) {
+    return (
+      <div
+        role="alert"
+        data-testid="message-verification-gate"
+        className="border-t border-gray-200 bg-amber-50 p-3 text-sm text-amber-900"
+      >
+        Verify your email address to send messages.{" "}
+        <Link
+          to="/verify-email"
+          className="font-semibold underline underline-offset-2 hover:text-amber-700"
+        >
+          Verify email
+        </Link>
+      </div>
+    );
+  }
 
   const canSend = !disabled && (text.trim().length > 0 || files.length > 0);
   const maxFiles = UPLOAD_RULES.message.maxFiles;

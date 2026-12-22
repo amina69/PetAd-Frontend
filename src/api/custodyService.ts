@@ -1,5 +1,6 @@
 import { apiClient } from "../lib/api-client";
 import { ApiError, ForbiddenError } from "../lib/api-errors";
+import { assertEmailVerified } from "../lib/emailVerification";
 import type { CustodyDetails, AdoptionStatus } from "../types/adoption";
 import type { CustodyArrangement, CustodyStatus } from "../features/custody/types";
 import {
@@ -118,6 +119,7 @@ export const custodyService = {
    * `CustodyConflictError`.
    */
   async requestCustody(payload: CustodyRequest): Promise<CustodyArrangement> {
+    assertEmailVerified("request custody");
     const body = custodyRequestSchema.parse(payload);
     const response = await withCustodyErrors(() =>
       apiClient.post<unknown>("/custody", body),
