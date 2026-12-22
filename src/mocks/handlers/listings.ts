@@ -6,6 +6,75 @@
  */
 
 import { http, HttpResponse } from "msw";
+import dogImage from "../../assets/dog.png";
+import dog1Image from "../../assets/dog_1.png";
+import goldenRetrieverImage from "../../assets/golden_retriever.png";
+import catImage from "../../assets/cat.png";
+import cat1Image from "../../assets/cat_1.png";
+import parrotImage from "../../assets/parrot.png";
+
+const DEMO_RECOMMENDATIONS = [
+  {
+    id: "rec-1",
+    name: "Bella",
+    species: "Dog",
+    category: "dog",
+    breed: "German Shepherd",
+    age: "4yrs old",
+    location: "Mainland, Lagos Nigeria",
+    imageUrl: dogImage,
+  },
+  {
+    id: "rec-2",
+    name: "Milo",
+    species: "Cat",
+    category: "cat",
+    breed: "Tabby",
+    age: "2yrs old",
+    location: "Ikeja, Lagos Nigeria",
+    imageUrl: cat1Image,
+  },
+  {
+    id: "rec-3",
+    name: "Kiwi",
+    species: "Bird",
+    category: "bird",
+    breed: "Parrot",
+    age: "1yr old",
+    location: "Lekki, Lagos Nigeria",
+    imageUrl: parrotImage,
+  },
+  {
+    id: "rec-4",
+    name: "Rex",
+    species: "Dog",
+    category: "dog",
+    breed: "Golden Retriever",
+    age: "3yrs old",
+    location: "Abuja, Nigeria",
+    imageUrl: goldenRetrieverImage,
+  },
+  {
+    id: "rec-5",
+    name: "Luna",
+    species: "Cat",
+    category: "cat",
+    breed: "Persian",
+    age: "4yrs old",
+    location: "Mainland, Lagos Nigeria",
+    imageUrl: catImage,
+  },
+  {
+    id: "rec-6",
+    name: "Max",
+    species: "Dog",
+    category: "dog",
+    breed: "German Shepherd",
+    age: "5yrs old",
+    location: "Ikeja, Lagos Nigeria",
+    imageUrl: dog1Image,
+  },
+];
 
 const DEMO_LISTINGS = [
   {
@@ -53,6 +122,18 @@ export const listingsHandlers = [
   // ── PUBLIC: list all pet listings (no auth required) ─────────────────────
   http.get("/api/listings", () => {
     return HttpResponse.json({ data: DEMO_LISTINGS });
+  }),
+
+  http.get("/api/listings/recommended", ({ request }) => {
+    const url = new URL(request.url);
+    const petId = url.searchParams.get("petId");
+    const requestedLimit = Number(url.searchParams.get("limit") ?? "8");
+    const limit =
+      Number.isFinite(requestedLimit) && requestedLimit > 0
+        ? Math.min(Math.floor(requestedLimit), DEMO_RECOMMENDATIONS.length)
+        : 8;
+    const items = DEMO_RECOMMENDATIONS.filter((pet) => pet.id !== petId).slice(0, limit);
+    return HttpResponse.json({ data: items });
   }),
 
   // ── PUBLIC: get a single pet listing (no auth required) ──────────────────

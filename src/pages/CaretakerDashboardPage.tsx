@@ -27,6 +27,7 @@ import type {
 } from "../features/approval/types/approval.types";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useDisputes } from "../hooks/useDisputes";
+import { RecommendedPets } from "../features/pets/components/RecommendedPets";
 import type { Dispute } from "../types/dispute";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -850,6 +851,8 @@ export default function CaretakerDashboardPage() {
           </WidgetShell>
         </div>
       </div>
+
+      <RecommendedPets surface="dashboard" />
 
       {/* Approval modal (issue 7) — opened in place, no navigation */}
       {activeRequest ? (
