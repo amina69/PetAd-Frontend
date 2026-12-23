@@ -77,6 +77,7 @@ const messages = {
     submit: "Sign In",
     noAccount: "Don't have an account?",
     register: "Create Account",
+    fieldErrors: "Please correct the highlighted fields.",
   },
 } as const;
 
