@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { documentService } from "../../../api/documentService";
 import { ApiError } from "../../../lib/api-errors";
 import { validateUploadFiles } from "../../../lib/documentUploadRules";
+import { PERF_MEASURES, startPerfMeasure } from "../../../lib/perf";
 
 export function DocumentUploadPanel() {
   const queryClient = useQueryClient();
@@ -32,6 +33,7 @@ export function DocumentUploadPanel() {
   }
 
   async function startUpload(target: File) {
+    const endPerf = startPerfMeasure(PERF_MEASURES.DOCUMENT_UPLOAD);
     const controller = new AbortController();
     abortRef.current = controller;
     setIsUploading(true);
@@ -61,6 +63,7 @@ export function DocumentUploadPanel() {
     } finally {
       setIsUploading(false);
       abortRef.current = null;
+      endPerf();
     }
   }
 
