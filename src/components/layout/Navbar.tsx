@@ -7,10 +7,9 @@ import { useRoleGuard } from "../../hooks/useRoleGuard";
 import { DeferredNotificationCentreDropdown } from "../notifications";
 import { ThemeToggle } from "../theme-toggle";
 import { FreighterWalletButton } from "../wallet/FreighterWalletButton";
-import { Flag } from "../Flag";
 import { useFlag } from "../../hooks/useFlag";
 import { useTranslation } from "react-i18next";
-import i18n from "../../i18n";
+import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 
 const baseNavLinks = [
   { label: "Home", path: "/home", icon: House },
@@ -105,19 +104,7 @@ export function Navbar() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-        <label className="sr-only" htmlFor="language-select">
-          {t("language")}
-        </label>
-        <select
-          id="language-select"
-          aria-label={t("language")}
-          value={i18n.resolvedLanguage ?? "en"}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-          className="rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-gray-700"
-        >
-          <option value="en">English</option>
-          <option value="es">Español</option>
-        </select>
+        <LanguageSwitcher />
 
         <Link
           to="/favourites"
@@ -129,9 +116,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <Flag name="darkMode">
-          <ThemeToggle />
-        </Flag>
+        <ThemeToggle />
 
         <Link
           to="/settings/notifications"

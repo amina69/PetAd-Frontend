@@ -1,4 +1,5 @@
 import { ArrowUp } from "lucide-react";
+import { LanguageSwitcher } from "../ui/LanguageSwitcher";
 import logo from "../../assets/logo.svg";
 import pawsImg from "../../assets/paws.svg";
 
@@ -57,6 +58,7 @@ export function Footer() {
           <p className="text-[14px] text-gray-500 font-medium">
             All rights reserved! Petad 2026
           </p>
+          <LanguageSwitcher />
         </div>
 
         {/* Scroll to Top Button */}

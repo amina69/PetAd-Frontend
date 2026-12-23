@@ -1,7 +1,18 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import { useFlag } from "../hooks/useFlag"
+import {
+  applyTheme,
+  DEFAULT_THEME,
+  normalizeTheme,
+  readStoredTheme,
+  resolveTheme,
+  subscribeToSystemTheme,
+  THEME_STORAGE_KEY,
+  writeStoredTheme,
+  type ResolvedTheme,
+  type Theme,
+} from "../lib/theme"
 
-type Theme = "dark" | "light" | "system"
+export type { Theme }
 
 type ThemeProviderProps = {
   children: ReactNode
@@ -11,52 +22,61 @@ type ThemeProviderProps = {
 
 type ThemeProviderState = {
   theme: Theme
+  resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
 }
 
 const initialState: ThemeProviderState = {
-  theme: "system",
+  theme: DEFAULT_THEME,
+  resolvedTheme: "light",
   setTheme: () => null,
 }
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
 
+function getInitialTheme(defaultTheme: Theme, storageKey: string): Theme {
+  return readStoredTheme(storageKey) ?? normalizeTheme(defaultTheme) ?? DEFAULT_THEME
+}
+
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
-  storageKey = "petad-ui-theme",
+  defaultTheme = DEFAULT_THEME,
+  storageKey = THEME_STORAGE_KEY,
   ...props
 }: ThemeProviderProps) {
-  const darkModeEnabled = useFlag("darkMode")
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
+  const [state, setState] = useState<{ theme: Theme; resolvedTheme: ResolvedTheme }>(
+    () => {
+      const theme = getInitialTheme(defaultTheme, storageKey)
+      return { theme, resolvedTheme: resolveTheme(theme) }
+    },
   )
 
   useEffect(() => {
-    const root = window.document.documentElement
+    const resolved = applyTheme(state.theme)
+    setState((prev) =>
+      prev.resolvedTheme === resolved ? prev : { ...prev, resolvedTheme: resolved },
+    )
 
-    root.classList.remove("light", "dark")
+    if (state.theme !== "system") return
 
-    if (!darkModeEnabled) {
-      root.classList.add("light")
-    } else if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light"
+    return subscribeToSystemTheme(() => {
+      const systemResolved = applyTheme("system")
+      setState((prev) =>
+        prev.resolvedTheme === systemResolved
+          ? prev
+          : { ...prev, resolvedTheme: systemResolved },
+      )
+    })
+  }, [state.theme])
 
-      root.classList.add(systemTheme)
-      return
-    }
-
-    root.classList.add(theme)
-  }, [darkModeEnabled, theme])
-
-  const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, theme)
-      setTheme(theme)
+  const value: ThemeProviderState = {
+    theme: state.theme,
+    resolvedTheme: state.resolvedTheme,
+    setTheme: (nextTheme: Theme) => {
+      const normalized = normalizeTheme(nextTheme) ?? DEFAULT_THEME
+      writeStoredTheme(normalized, storageKey)
+      const resolvedTheme = resolveTheme(normalized)
+      setState({ theme: normalized, resolvedTheme })
     },
   }
 
