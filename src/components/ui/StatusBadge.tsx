@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { StatusColorToken, StatusMeta } from "../../lib/statusConfig";
+import { Badge } from "./Badge";
 
 export type StatusBadgeColor = StatusColorToken;
 
@@ -22,6 +23,14 @@ type StatusBadgeProps = StatusBadgeBaseProps &
     | { meta?: never; color: StatusBadgeColor; label: string }
   );
 
+/**
+ * A status pill, resolved from the shared status config.
+ *
+ * The pill itself is a {@link Badge}; `StatusBadge` adds what is specific to
+ * statuses — the `statusConfig` lookup, the tooltip and the icon convention —
+ * so the two stay separable: a filter tag reaches for `Badge` and gets no
+ * status vocabulary along with it.
+ */
 export function StatusBadge({
   color,
   label,
@@ -39,20 +48,10 @@ export function StatusBadge({
   const resolvedPulse = meta ? (meta.pulse ?? false) : pulse;
   const resolvedIcon = icon ?? (Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null);
 
-  const badgeClassName = [
-    "status-badge",
-    `status-badge--${resolvedColor}`,
-    resolvedPulse ? "status-badge--pulse" : "",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   const badge = (
-    <span className={badgeClassName} {...spanProps}>
-      {resolvedIcon ? <span className="status-badge__icon">{resolvedIcon}</span> : null}
-      <span>{resolvedLabel}</span>
-    </span>
+    <Badge tone={resolvedColor} pulse={resolvedPulse} icon={resolvedIcon} className={className} {...spanProps}>
+      {resolvedLabel}
+    </Badge>
   );
 
   if (!resolvedTooltip) {
