@@ -3,6 +3,7 @@ import type { Document } from "../../../types/documents";
 import { deletionErrorMessage, useDeleteDocument } from "../hooks/useDeleteDocument";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
 import { ReplaceDocumentButton } from "./ReplaceDocumentButton";
+import { resolveVerificationStatus } from "../hooks/useDocuments";
 
 interface DocumentListProps {
   documents: Document[];
@@ -42,6 +43,14 @@ export function DocumentList({ documents }: DocumentListProps) {
           >
             <span className="text-sm font-medium text-gray-900">{doc.fileName}</span>
             <DocumentStatusBadge status={doc.status} />
+            {resolveVerificationStatus(doc) === "REJECTED" && (
+              <p
+                data-testid={`rejection-reason-${doc.id}`}
+                className="w-full text-sm text-red-700"
+              >
+                Rejected: {doc.rejectionReason || "No reason was given."}
+              </p>
+            )}
             <ReplaceDocumentButton documentId={doc.id} documentType={doc.type} />
             <button
               type="button"
