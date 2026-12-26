@@ -69,6 +69,12 @@ export function useNotificationSocket({
       setReconnectAttempts(manager.reconnectAttempts);
     });
 
+    // `statechange` does not fire between consecutive failed retries (the
+    // state stays "reconnecting"), so the attempt counter is also synced here.
+    const unsubscribeReconnect = manager.on("reconnect", () => {
+      setReconnectAttempts(manager.reconnectAttempts);
+    });
+
     const unsubscribeMessage = manager.on("message", (payload) => {
       if (payload.envelope) {
         setLastMessage(payload.envelope);
@@ -79,6 +85,7 @@ export function useNotificationSocket({
 
     return () => {
       unsubscribeState();
+      unsubscribeReconnect();
       unsubscribeMessage();
       manager.disconnect();
       managerRef.current = null;
