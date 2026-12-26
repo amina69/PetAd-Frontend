@@ -7,6 +7,8 @@ import type { ApprovalItem } from "../features/approval/types/approval.types";
 import { Skeleton } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/emptyState";
 import { ApprovalStatusPill } from "../components/approval/ApprovalStatusWidget";
+import { useLocale } from "../hooks/useLocale";
+import { formatDate } from "../lib/date";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -218,6 +220,7 @@ function ApprovalErrorState({ onRetry }: { onRetry: () => void }) {
  * @see https://github.com/amina69/PetAd-Frontend/issues/600
  */
 export default function ApprovalListPage() {
+  const { locale } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ── URL state (read) ───────────────────────────────────────────────────────
@@ -443,7 +446,7 @@ export default function ApprovalListPage() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-medium text-gray-500">
                       {item.submittedAt
-                        ? new Date(item.submittedAt).toLocaleDateString()
+                        ? formatDate(item.submittedAt, locale)
                         : "—"}
                     </span>
                     {item.status ? (

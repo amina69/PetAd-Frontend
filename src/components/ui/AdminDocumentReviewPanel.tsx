@@ -6,6 +6,8 @@ import { DocumentIntegrityBadge } from './DocumentIntegrityBadge';
 import { Skeleton } from './Skeleton';
 import type { Document } from '../../types/documents';
 import { logger } from "../../lib/logger";
+import { useLocale } from "../../hooks/useLocale";
+import { formatDate as formatLocaleDate } from "../../lib/date";
 import {
   getStatusMeta,
   STATUS_COLOR_CLASSES,
@@ -56,15 +58,6 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 function FileTypeIcon({ mimeType }: { mimeType: string }) {
   if (mimeType === 'application/pdf') {
     return <FileText className="h-5 w-5 shrink-0 text-red-500" aria-label="PDF" />;
@@ -90,6 +83,7 @@ function DocumentReviewItem({
 }: DocumentReviewItemProps) {
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const { locale } = useLocale();
 
   const handleReject = () => {
     if (rejectReason.trim()) {
@@ -113,7 +107,7 @@ function DocumentReviewItem({
                 {document.fileName}
               </p>
               <p className="text-xs text-gray-500">
-                {formatBytes(document.size)} &middot; {formatDate(document.createdAt)}
+                {formatBytes(document.size)} &middot; {formatLocaleDate(document.createdAt, locale)}
               </p>
             </div>
             

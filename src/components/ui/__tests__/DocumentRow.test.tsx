@@ -69,7 +69,7 @@ describe('DocumentRow — file info', () => {
         onDelete={vi.fn()}
       />,
     );
-    expect(screen.getByText(/15 Jan 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Jan 15, 2026/)).toBeInTheDocument();
   });
 
   it('renders a PDF icon for pdf mimeType', () => {
